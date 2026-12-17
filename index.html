@@ -210,6 +210,56 @@ html.ined,html.ined body{overflow:hidden;overscroll-behavior:none}
   #hint{max-width:calc(100% - 40px);bottom:auto;top:118px}
 }
 @media(min-width:900px) and (min-height:521px){#selbar{left:calc((100% - 380px)/2)}}
+
+/* Plan cizim ekrani */
+.apt.own{grid-template-columns:150px minmax(0,1fr)}
+.apt.own .ownb{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.apt.own .ownb .btn{text-decoration:none;color:inherit}.apt.own .ownb .btn.dk{color:#fff}
+.apt.newh{border:2px dashed var(--coral);cursor:pointer}
+.apt .plus{width:100%;aspect-ratio:4/3;border-radius:12px;background:color-mix(in srgb,var(--coral) 14%,var(--card));display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:300;color:var(--coral)}
+#pe{position:fixed;inset:0;background:#f4f1ea;z-index:20;touch-action:none;-webkit-user-select:none;user-select:none;color:#1b2133;overscroll-behavior:none}
+#pe[hidden]{display:none}
+#peSvg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#peSvg .g{stroke:#e3ddd1}#peSvg .g1{stroke:#d3cbbd}
+#peSvg .rm{stroke:#1f2b4d}#peSvg .rm.on{stroke:#ff6a3d}
+#peSvg .rn{text-anchor:middle;font-weight:700;fill:#1f2b4d;font-family:"Plus Jakarta Sans",system-ui,sans-serif;pointer-events:none}
+#peSvg .rd{text-anchor:middle;fill:#5d6478;font-family:"Plus Jakarta Sans",system-ui,sans-serif;pointer-events:none}
+#peSvg .mt{text-anchor:middle;font-weight:800;fill:#ff6a3d;font-family:"Plus Jakarta Sans",system-ui,sans-serif;pointer-events:none}
+#peSvg .hd{fill:#ff6a3d;stroke:#fff}
+.ptop{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:10px max(10px,env(safe-area-inset-right)) 10px max(10px,env(safe-area-inset-left))}
+.ptop .tb:disabled{opacity:.45}
+.ptop .go{background:#ff6a3d;color:#fff;white-space:nowrap}
+.pname{flex:1;min-width:60px;height:44px;border-radius:12px;border:0;padding:0 12px;font:700 15px/1 inherit;background:rgba(255,255,255,.94);color:#1b2133;box-shadow:0 2px 10px rgba(0,0,0,.18);-webkit-user-select:text;user-select:text}
+#peSheet{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(620px,calc(100% - 20px));background:#fff;border-radius:16px;box-shadow:0 6px 28px rgba(0,0,0,.22);padding:10px;display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto}
+#peSheet .btn{color:#1b2133;background:#efe7db;min-height:40px;padding:0 12px}
+#peSheet .btn.pri{background:#ff6a3d;color:#fff}#peSheet .btn.dk{background:#1f2b4d;color:#fff}#peSheet .btn.warn{background:#ffe3da;color:#b23516}
+#peSheet .pr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#peSheet input{height:40px;border-radius:10px;border:1px solid #e2dacd;padding:0 10px;font:600 15px/1 inherit;color:#1b2133;background:#faf8f4;-webkit-user-select:text;user-select:text}
+#peRn{flex:1;min-width:110px}
+#peSheet .dims label,#peSheet .fw{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+#peSheet .dims input,#peSheet .fw input{width:76px}
+#peSheet .pt{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+#peSheet .pt button{flex:none;border:1px solid #e2dacd;background:#faf8f4;border-radius:10px;height:36px;padding:0 12px;font:600 14px/1 inherit;color:#1b2133;display:flex;align-items:center;gap:6px}
+#peSheet .pt button.on{border-color:#ff6a3d;background:#ffe9e1}
+#peSheet .pt.big{flex-wrap:wrap}#peSheet .pt.big button{height:44px}
+#peSheet .pt i,.pmenu i{width:14px;height:14px;border-radius:4px;display:inline-block;flex:none;border:1px solid rgba(0,0,0,.15)}
+#peSheet .pf{font-size:15px;flex:1}
+#peSheet .pn,.pdb .pn{font-size:13px;color:#5d6478;margin:0;flex:1;min-width:160px}
+.pmenu{position:absolute;z-index:6;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.28);padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(300px,calc(100vw - 16px))}
+.pmenu p{grid-column:1/-1;margin:2px 4px 2px;font-size:13px;font-weight:700;color:#5d6478}
+.pmenu button{border:0;background:#f4f0e9;border-radius:10px;min-height:42px;padding:0 10px;font:600 14px/1.1 inherit;color:#1b2133;display:flex;align-items:center;gap:8px;text-align:left}
+.pmenu .sub2{grid-column:1/-1;background:#1f2b4d;color:#fff;justify-content:center}
+#peToast{position:absolute;left:50%;top:66px;transform:translateX(-50%);background:#1b2133;color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:calc(100% - 30px);text-align:center;z-index:7}
+#peToast.show{opacity:1}
+#pe .dlg>div{color:#1b2133;background:#fff}
+#pe .dlg .btn{color:#1b2133;background:#efe7db}#pe .dlg .btn.pri{background:#ff6a3d;color:#fff}
+.pdb p{margin:0 0 8px;font-size:15px}
+.ptl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.pti{border:1px solid #e2dacd;background:#faf8f4;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:3px;text-align:left;color:#1b2133;font:inherit}
+.pti svg{width:100%;height:76px;display:block}
+.pti b{font-size:15px}.pti span{font-size:12px;color:#5d6478;line-height:1.25}
+.pti .blank{height:76px;border-radius:8px;border:2px dashed #ff6a3d;display:flex;align-items:center;justify-content:center;font-size:36px;color:#ff6a3d}
+@media(orientation:landscape) and (max-height:520px){#peSheet{max-height:52vh;bottom:8px;padding:8px}.ptop{padding-top:6px;padding-bottom:6px}.ptop .tb{height:40px;min-width:40px}.pname{height:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -229,6 +279,8 @@ html.ined,html.ined body{overflow:hidden;overscroll-behavior:none}
   <main class="floors" id="floors"></main>
   <p class="foot">Tasarımlarınız bu tarayıcıda otomatik kaydedilir. Eşinizle paylaşmak için düzenleyicideki Ev sekmesinden paylaşım kodunu kopyalayın.</p>
 </div>
+
+<div id="pe" hidden></div>
 
 <div id="ed" hidden>
   <div id="view">
@@ -272,9 +324,10 @@ html.ined,html.ined body{overflow:hidden;overscroll-behavior:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="js/plans.js?v=5"></script>
-<script src="js/models.js?v=5"></script>
-<script src="js/catalog.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/plans.js?v=6"></script>
+<script src="js/models.js?v=6"></script>
+<script src="js/catalog.js?v=6"></script>
+<script src="js/cizim.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>
