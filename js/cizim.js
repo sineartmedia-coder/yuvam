@@ -19,7 +19,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const fmt = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
 
-  let P = null, sel = null, hist = [], hi = 0, V = { s: 60, vx: -1, vy: -1 }, svg, root, op = null, ptrs = new Map(), pinch = null, saveT, built = false, menu = null;
+  let placeK = null, P = null, sel = null, hist = [], hi = 0, V = { s: 60, vx: -1, vy: -1 }, svg, root, op = null, ptrs = new Map(), pinch = null, saveT, built = false, menu = null;
   const api = () => window.YVAPI;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -204,7 +204,7 @@
     const pad = 6 / V.s, col = P.cols.find(c => p.x > c.x - pad && p.x < c.x + c.w + pad && p.z > c.z - pad && p.z < c.z + c.d + pad);
     if (col) return { t: 'col', c: col };
     // duvar
-    const wt = 13 / V.s; let wall = null, wd = wt;
+    const wt = (placeK ? 40 : 13) / V.s; let wall = null, wd = wt;
     for (const r of P.rooms) {
       const L = [['x', r.z, r.x, r.x + r.w], ['x', r.z + r.d, r.x, r.x + r.w], ['z', r.x, r.z, r.z + r.d], ['z', r.x + r.w, r.z, r.z + r.d]];
       for (const [ax, c, a, b] of L) {
@@ -303,7 +303,7 @@
     const el = $('#peFl'); if (!el) return;
     el.innerHTML = P.floors.map((f, i) => `<button data-i="${i}" class="${i === P.cur ? 'on' : ''}">${flName(i)}</button>`).reverse().join('') + '<button data-i="add" class="add">+ Kat</button>';
   }
-  function switchFloor(i) { sync(); load(i); sel = null; closeMenuP(); renderFloors(); render(); panel(); }
+  function switchFloor(i) { setPlace(null); sync(); load(i); sel = null; closeMenuP(); renderFloors(); render(); panel(); }
   function addFloor() {
     sync(); const top = P.floors[P.floors.length - 1];
     const rooms = top.rooms.filter(r => r.t !== 'bahce').map(r => ({ ...r })), f = top.f.filter(x => x.k === 'win').map(x => ({ ...x }));
@@ -411,6 +411,11 @@
     if (pinch) { if (ptrs.size < 2) pinch = null; op = null; return; }
     if (!op) return;
     const o = op; op = null;
+    if (placeK && !o.moved && (o.t === 'pend' || o.t === 'pan')) {
+      const h = hit(o.p0), k = placeK;
+      if (h && h.wall) { setPlace(null); addFeat(k, h.wall); toast(FN[k] + ' eklendi. Sürükleyerek duvar boyunca kaydırabilirsin.'); } else toast('Duvarın üstüne dokun (odaların kenar çizgileri)');
+      return;
+    }
     if (o.t === 'pend') {
       if (o.h.wall && (!o.h.r || !sel || sel.r !== o.h.r || true)) { openWallMenu(o.h.wall, e.clientX, e.clientY, o.h.r); return; }
       sel = o.h.r ? { r: o.h.r } : null; render(); panel(); return;
@@ -481,12 +486,13 @@
     }
     if (sel && sel.r) {
       const r = sel.r;
-      B.innerHTML = `<div class="pr"><input id="peRn" value="${esc(r.n)}" aria-label="Oda adı" maxlength="24"><button class="btn" id="pePart" title="L şekli / çıkıntı">+ Çıkıntı (L)</button><button class="btn" id="peSplit" title="İkiye böl">İkiye böl</button><button class="btn warn" id="peDel">Sil</button><button class="btn dk" id="peOk" aria-label="Tamam">✓</button></div>
+      B.innerHTML = `<div class="pr"><input id="peRn" value="${esc(r.n)}" aria-label="Oda adı" maxlength="24"><button class="btn pri" id="peFeat2">+ Kapı / Pencere</button><button class="btn" id="pePart" title="L şekli / çıkıntı">+ Çıkıntı (L)</button><button class="btn" id="peSplit" title="İkiye böl">İkiye böl</button><button class="btn warn" id="peDel">Sil</button><button class="btn dk" id="peOk" aria-label="Tamam">✓</button></div>
         <div class="pt">${TYPES.map(t => `<button data-t="${t[0]}" class="${t[0] === r.t ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
         <div class="pr dims"><label>Genişlik <input id="peW" type="number" inputmode="decimal" step="0.1" min="0.6" value="${r.w}"> m</label><label>Derinlik <input id="peD" type="number" inputmode="decimal" step="0.1" min="0.6" value="${r.d}"> m</label></div>`;
       $('#peRn').onchange = () => { r.n = $('#peRn').value.trim() || TN[r.t]; partsOf(r).forEach(p => p.n = r.n); commit(); render(); };
       $('#peSplit').onclick = () => splitRoom(r);
       $('#pePart').onclick = () => addPart(r);
+      $('#peFeat2').onclick = featPicker;
       $('#peDel').onclick = () => delRoom(r);
       $('#peOk').onclick = () => { sel = null; render(); panel(); };
       B.querySelectorAll('.pt button').forEach(b => b.onclick = () => { const old = TN[r.t]; r.t = b.dataset.t; if (r.n === old || /^(Salon|Yatak odası|Mutfak|Banyo|Antre|Koridor|Balkon|Kiler|Bahçe)( \d+)?$/.test(r.n)) r.n = newName(r.t); partsOf(r).forEach(p => { p.t = r.t; p.n = r.n; }); commit(); render(); panel(); });
@@ -507,7 +513,8 @@
       B.querySelectorAll('.pt button').forEach(b => b.onclick = () => { if (b.dataset.k === 'main') P.f = P.f.filter(x => x === f || x.k !== 'main'); f.k = b.dataset.k; commit(); render(); panel(); });
       B.hidden = false;
     } else {
-      B.innerHTML = `<div class="pr"><button class="btn pri" id="peAdd">+ Oda ekle</button><button class="btn" id="peCol">+ Kolon</button><button class="btn" id="peSt">+ Merdiven</button>${P.cur ? '<button class="btn warn" id="peFlDel">Katı sil</button>' : ''}<span class="pn">Odaya dokun: seç · sürükle: taşı · duvara dokun: kapı / pencere ekle · iki parmak: yakınlaştır</span></div>`;
+      B.innerHTML = `<div class="pr"><button class="btn pri" id="peAdd">+ Oda ekle</button><button class="btn pri" id="peFeat">+ Kapı / Pencere</button><button class="btn" id="peCol">+ Kolon</button><button class="btn" id="peSt">+ Merdiven</button>${P.cur ? '<button class="btn warn" id="peFlDel">Katı sil</button>' : ''}<span class="pn">Odaya dokun: seç · sürükle: taşı · iki parmak: yakınlaştır</span></div>`;
+      $('#peFeat').onclick = featPicker;
       $('#peCol').onclick = () => addCol(false); $('#peSt').onclick = () => addCol(true); if ($('#peFlDel')) $('#peFlDel').onclick = delFloor;
       $('#peAdd').onclick = () => {
         const B2 = $('#peSheet');
@@ -517,6 +524,17 @@
       };
       B.hidden = false;
     }
+  }
+  function featPicker() {
+    const B2 = $('#peSheet');
+    B2.innerHTML = `<div class="pr"><b class="pf">Ne ekleyelim?</b><button class="btn" id="peCancel">Vazgeç</button></div><div class="pt big">${FK.map(f => `<button data-k="${f[0]}"><i style="background:${FC[f[0]]}"></i>${f[1]}</button>`).join('')}</div><p class="pn">Seç, sonra planda eklemek istediğin duvara dokun.</p>`;
+    $('#peCancel').onclick = () => { setPlace(null); panel(); };
+    B2.querySelectorAll('.pt button').forEach(b => b.onclick = () => setPlace(b.dataset.k));
+  }
+  function setPlace(k) {
+    placeK = k; $('#pe').classList.toggle('placing', !!k); sel = null; render();
+    const B = $('#peSheet');
+    if (k) { B.innerHTML = `<div class="pr"><b class="pf">${FN[k]}: şimdi bir duvara dokun</b><button class="btn" id="peCancel">Vazgeç</button></div><p class="pn">Turuncu çizgiler duvarlar. İki oda arasındaki duvara kapı, dış duvara pencere ya da giriş kapısı koyabilirsin.</p>`; $('#peCancel').onclick = () => { setPlace(null); panel(); }; }
   }
   function panelDims() { const w = $('#peW'), d = $('#peD'); if (w && sel && sel.r && document.activeElement !== w) w.value = sel.r.w; if (d && sel && sel.r && document.activeElement !== d) d.value = sel.r.d; }
   function toast(t) { const el = $('#peToast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
@@ -626,7 +644,7 @@
   }
   window.YVCiz = {
     open(id) {
-      build(); $('#pe').hidden = false; sel = null; op = null; ptrs.clear(); pinch = null; closeMenuP();
+      build(); $('#pe').hidden = false; placeK = null; $('#pe').classList.remove('placing'); sel = null; op = null; ptrs.clear(); pinch = null; closeMenuP();
       const L = api().get(api().CUSTK) || [], rec = id && L.find(x => x.id === id);
       if (rec) { P = fromRec(rec); }
       else P = { id: 'ev-' + Date.now().toString(36), name: 'Evimiz', rooms: [], f: [], cols: [] };
