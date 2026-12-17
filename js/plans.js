@@ -129,5 +129,6 @@ window.RDEF = {
   antre: { wall: '#efe9df', fin: 'boya', floor: 'mermer', lt: 'spot' },
   koridor: { wall: '#efe9df', fin: 'boya', floor: 'mermer', lt: 'spot' },
   kiler: { wall: '#f7f6f2', fin: 'boya', floor: 'serGri', lt: 'plafonyer' },
-  balkon: { wall: '#e4ddd0', fin: 'boya', floor: 'deck', lt: 'plafonyer' }
+  balkon: { wall: '#e4ddd0', fin: 'boya', floor: 'deck', lt: 'plafonyer' },
+  bahce: { wall: '#e4ddd0', fin: 'boya', floor: 'cim', lt: 'yok' }
 };

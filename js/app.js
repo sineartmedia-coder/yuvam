@@ -29,14 +29,23 @@
     for (const k of Object.keys(aptById)) if (aptById[k].custom) delete aptById[k];
     for (const k of Object.keys(PLANS)) if (k.startsWith('U_')) delete PLANS[k];
     CUST = (get(CUSTK) || []).filter(c => c && c.id && c.r && c.r.length);
-    for (const c of CUST) { PLANS['U_' + c.id] = c; aptById[c.id] = { id: c.id, custom: true, title: c.name || 'Evimiz', kat: 'Kendi çizdiğin ev', p: 'U_' + c.id, m: 0, fi: 0 }; }
+    for (const c of CUST) {
+      const fl = [c, ...(c.up || [])], n = fl.filter(f => f.r && f.r.length).length;
+      fl.forEach((f, i) => {
+        if (!f.r || !f.r.length) return;
+        const id = i ? c.id + '-k' + i : c.id;
+        PLANS['U_' + id] = i ? { ...f, n: c.name, k: c.k, f: c.f, sd: fl[i - 1].s || [] } : c;
+        aptById[id] = { id, custom: true, house: c.id, fl: i, nfl: n, title: c.name || 'Evimiz', kat: n > 1 ? (i ? i + '. kat' : 'Zemin kat') : 'Kendi çizdiğin ev', p: 'U_' + id, m: 0, fi: i };
+      });
+    }
   }
   registerCustom();
-  const aptName = a => a.custom ? a.title : 'Daire ' + a.no;
+  const aptName = a => a.custom ? a.title + (a.nfl > 1 ? ' · ' + (a.fl ? a.fl + '. kat' : 'Zemin') : '') : 'Daire ' + a.no;
   function getPlan(a) {
     const P = PLANS[a.p];
     const rooms = P.r.map(r => ({ id: r[0], n: r[1], t: r[2], x: r[3], z: r[4], w: r[5], d: r[6], g: r[7] || null }));
     const cols = (P.c || []).map(c => ({ x: c[0], z: c[1], w: c[2], d: c[3] }));
+    const stairs = (P.s || []).map(s => ({ x: s[0], z: s[1], w: s[2], d: s[3], dir: s[4] || 'N' })), sdown = (P.sd || []).map(s => ({ x: s[0], z: s[1], w: s[2], d: s[3], dir: s[4] || 'N' }));
     const doors = P.d.map(d => ({ x: d[0], z: d[1], ax: d[2], w: d[3], k: d[4] || 'in' }));
     let open = P.o.map(o => o.slice());
     if (a.m) {
@@ -45,7 +54,7 @@
       open = open.map(o => [f(o[0]), o[1], f(o[2]), o[3]]);
     }
     const b = { x0: Math.min(...rooms.map(r => r.x)), z0: Math.min(...rooms.map(r => r.z)), x1: Math.max(...rooms.map(r => r.x + r.w)), z1: Math.max(...rooms.map(r => r.z + r.d)) };
-    const area = rooms.filter(r => r.t !== 'balkon').reduce((s, r) => s + r.w * r.d, 0);
+    const area = rooms.filter(r => r.t !== 'balkon' && r.t !== 'bahce').reduce((s, r) => s + r.w * r.d, 0);
     let win = null;
     if (P.w) win = P.w.map(w => {
       const x = w[0], z = w[1], ax = w[2], ww = w[3];
@@ -53,7 +62,7 @@
       const rt = (touch.find(r => r.t !== 'balkon') || touch[0] || { t: 'salon' }).t;
       return { x, z, ax, w: ww, sill: rt === 'banyo' ? 1.5 : rt === 'mutfak' ? 1.1 : .85 };
     });
-    return { ...P, rooms, doors, open, b, area, win, cols };
+    return { ...P, rooms, doors, open, b, area, win, cols, stairs, sdown };
   }
 
   // ---------- Duvar kenarlari ----------
@@ -174,7 +183,9 @@
     }],
     ['hali', 'Halıfleks', 1, 1, (x, W, R) => noise(x, W, '#8c8f93', R, 9000, .08)],
     ['beton', 'Parlak beton', 2, .35, (x, W, R) => { noise(x, W, '#a19d97', R, 4000, .05); }],
-    ['deck', 'Ahşap deck', 1, .7, (x, W, R) => planks(x, W, '#9b6a45', 6, R, 'rgba(0,0,0,.55)')]
+    ['deck', 'Ahşap deck', 1, .7, (x, W, R) => planks(x, W, '#9b6a45', 6, R, 'rgba(0,0,0,.55)')],
+    ['cim', 'Çim', 1.5, .95, (x, W, R) => { noise(x, W, '#5d8c3c', R, 16000, .2); }],
+    ['tasYol', 'Taş döşeme', 1.2, .8, (x, W, R) => tiles(x, W, 3, '#b9b2a6', '#8f897f', R, .05)]
   ];
   const FLOOR = Object.fromEntries(FLOORS.map(f => [f[0], f]));
   const FINS = [
@@ -287,14 +298,20 @@
     gStatic.traverse(o => { if (o.geometry && o.userData.tmp) o.geometry.dispose(); });
     gStatic.clear(); gLights.clear(); gLabels.clear(); COL = []; DOORS = [];
     const cutH = mode === 'plan' && st.cut ? CUT : H;
-    const glass = YV.mat('glass', '#cfe6ef'), winM = YV.mat('lam', st.door.win), baseM = YV.mat('lam', st.door.base), facade = simple('#e8e1d4', { roughness: .95 });
+    const glass = YV.mat('glass', '#cfe6ef'), glassRail = glass, winM = YV.mat('lam', st.door.win), baseM = YV.mat('lam', st.door.base), facade = simple('#e8e1d4', { roughness: .95 });
     EDGES = edges(plan);
     for (const e of EDGES) {
-      const r = e.r, balc = r.t === 'balkon', wl = wallOf(r, e.side), wm = wallMat(wl.col, wl.fin), mats = [wm, wm, capM(), wm, wm, wm];
+      const r = e.r, balc = r.t === 'balkon' || r.t === 'bahce', gard = r.t === 'bahce', wl = wallOf(r, e.side), wm = wallMat(wl.col, wl.fin), mats = [wm, wm, capM(), wm, wm, wm];
       const kk = r.id + ':' + e.side;
       for (const p of e.pieces) {
         if (p.f && p.f.k === 'open') continue;
         let s = p.s, t = p.t;
+        if (gard && p.ext) { // bahce citi
+          const rh = Math.min(.9, cutH), wd = YV.mat('lam', '#8a6a4a');
+          edgeBox(gStatic, e, s, t, 0, rh, e.c - .02, e.c + .02, wd);
+          for (let u = s; u <= t + .001; u += 1.2) edgeBox(gStatic, e, Math.max(s, u - .04), Math.min(t, u + .04), 0, Math.min(1.0, cutH), e.c - .05, e.c + .05, wd);
+          colRect(e, s, t, e.c - .05, e.c + .05); continue;
+        }
         if (balc && p.ext) { // korkuluk
           const rh = Math.min(1.0, cutH);
           edgeBox(gStatic, e, s, t, 0, rh, e.c - .01, e.c + .01, glass);
@@ -335,7 +352,7 @@
       const g = new THREE.PlaneGeometry(r.w, r.d); g.rotateX(-PI / 2); g.translate(r.x + r.w / 2, 0, r.z + r.d / 2); worldUV(g, fm.userData.S, true);
       const fl = new THREE.Mesh(g, fm); fl.userData = { tmp: 1, room: r.id }; gStatic.add(fl);
       const cg = new THREE.PlaneGeometry(r.w, r.d); cg.rotateX(PI / 2); cg.translate(r.x + r.w / 2, H, r.z + r.d / 2);
-      const ce = new THREE.Mesh(cg, simple(rs.ceil, { roughness: 1 })); ce.userData = { tmp: 1, ceil: 1 }; ce.visible = cutH >= H; gStatic.add(ce);
+      const ce = new THREE.Mesh(cg, simple(rs.ceil, { roughness: 1 })); ce.userData = { tmp: 1, ceil: 1 }; ce.visible = cutH >= H && r.t !== 'bahce'; gStatic.add(ce);
       if (!r.g) { fixture(r, rs, cutH < H); label(r); }
     }
     for (const c of plan.cols || []) {
@@ -343,6 +360,28 @@
       addBox(gStatic, simple(col, { roughness: .95 }), c.x, c.x + c.w, 0, cutH, c.z, c.z + c.d, { tmp: 1 });
       COL.push([c.x, c.z, c.x + c.w, c.z + c.d]);
     }
+    // merdivenler: yukari cikan basamaklar, ustten inen bosluk
+    const stM = YV.mat('lam', '#b58a5e'), rail = YV.mat('met', '#3b3f45'), FH = H + .3;
+    (plan.stairs || []).forEach((s, si) => {
+      const n = 15, along = s.dir === 'N' || s.dir === 'S', L = along ? s.d : s.w, run = L / n;
+      for (let k = 0; k < n; k++) {
+        const y1 = Math.min((k + 1) * FH / n, cutH); if (k * FH / n >= cutH) break;
+        let a0, a1;
+        if (s.dir === 'N') { a1 = s.z + s.d - k * run; a0 = a1 - run; } else if (s.dir === 'S') { a0 = s.z + k * run; a1 = a0 + run; }
+        else if (s.dir === 'W') { a1 = s.x + s.w - k * run; a0 = a1 - run; } else { a0 = s.x + k * run; a1 = a0 + run; }
+        const top = Math.max(.02, y1 - .05);
+        if (along) addBox(gStatic, stM, s.x, s.x + s.w, top, y1, a0, a1, { stair: si, up: 1 }); else addBox(gStatic, stM, a0, a1, top, y1, s.z, s.z + s.d, { stair: si, up: 1 });
+        if (along) addBox(gStatic, simple('#efe9df'), s.x, s.x + s.w, 0, top, a0, a1, { stair: si, up: 1 }); else addBox(gStatic, simple('#efe9df'), a0, a1, 0, top, s.z, s.z + s.d, { stair: si, up: 1 });
+      }
+      COL.push([s.x, s.z, s.x + s.w, s.z + s.d]);
+    });
+    (plan.sdown || []).forEach((s, si) => {
+      addBox(gStatic, simple('#2b2a28', { roughness: 1 }), s.x, s.x + s.w, .005, .02, s.z, s.z + s.d, { stair: si, up: 0 });
+      const rh = Math.min(1, cutH), ex = { N: 'z0', S: 'z1', W: 'x0', E: 'x1' }[s.dir];
+      const sides = { z0: [s.x, s.x + s.w, s.z - .02, s.z + .02], z1: [s.x, s.x + s.w, s.z + s.d - .02, s.z + s.d + .02], x0: [s.x - .02, s.x + .02, s.z, s.z + s.d], x1: [s.x + s.w - .02, s.x + s.w + .02, s.z, s.z + s.d] };
+      for (const k of Object.keys(sides)) { if (k === ex) continue; const q = sides[k]; addBox(gStatic, glassRail, q[0], q[1], 0, rh, q[2], q[3], { stair: si, up: 0 }); addBox(gStatic, rail, q[0] - .01, q[1] + .01, rh - .04, rh, q[2] - .01, q[3] + .01); }
+      COL.push([s.x, s.z, s.x + s.w, s.z + s.d]);
+    });
     addBox(gStatic, simple('#bfb8aa', { roughness: 1 }), pa.x0 - .15, pa.x1 + .15, -.32, -.02, pa.z0 - .15, pa.z1 + .15);
     plan.doors.forEach((d, i) => door(d, cutH, i));
     const fi = apt.fi; ground.position.y = -fi * 3 - .32;
@@ -580,7 +619,7 @@
       else {
         let r = (selRoom && plan.rooms.find(r => r.id === selRoom)) || roomAt(ctl.target.x, ctl.target.z) || nearestRoom(ctl.target.x, ctl.target.z);
         const m = 2 * T + .05, fits = r => (d.w + m <= r.w && d.d + m <= r.d) || (d.d + m <= r.w && d.w + m <= r.d);
-        if (!(d.fl || '').includes('w') && !fits(r)) { const ok = plan.rooms.filter(x => x.t !== 'balkon' && fits(x)).sort((a, b) => (b.t === 'salon') - (a.t === 'salon') || b.w * b.d - a.w * a.d)[0]; if (ok) r = ok; }
+        if (!(d.fl || '').includes('w') && !fits(r)) { const ok = plan.rooms.filter(x => x.t !== 'balkon' && x.t !== 'bahce' && fits(x)).sort((a, b) => (b.t === 'salon') - (a.t === 'salon') || b.w * b.d - a.w * a.d)[0]; if (ok) r = ok; }
         if (!(d.w + m <= r.w && d.d + m <= r.d)) it.r = PI / 2;
         p = { x: r.x + r.w / 2, z: r.z + r.d / 2 };
       }
@@ -663,6 +702,7 @@
     const ud = h.object.userData;
     if (ud.wall) { selItem = null; selRoom = ud.room; selWall = ud.wall; wallTarget = 'wall'; roomBar = true; highlight(); attachHelper(); renderSel(); if (!isMob()) setTab('oda'); else if (tab === 'oda') renderPanel(); return; }
     if (ud.room) { if (walk) { select(null); closeSheet(); return; } selItem = null; selRoom = (plan.rooms.find(r => r.id === ud.room) || {}).g || ud.room; selWall = null; roomBar = true; highlight(); attachHelper(); renderSel(); if (!isMob()) setTab('oda'); else if (tab === 'oda') renderPanel(); return; }
+    if (ud.stair != null) { goFloor(ud.up ? 1 : -1, ud.stair); return; }
     if (ud.door) { if (ud.di != null) toggleDoor(ud.di); else { select(null); if (!isMob()) setTab('ev'); } return; }
     select(null);
   }
@@ -887,7 +927,7 @@
     } else if (r.t === 'antre' || r.t === 'koridor') {
       const run = bestRun(r.id, .9); if (run) { put1(r.t === 'antre' ? 'ayakkabilik' : 'm_ClassicConsole_01', r, run); if (r.t === 'antre') { const m = put1('m_ornate_mirror_01', r, run); m.y = 1.15; } }
       const yl = put1(r.t === 'koridor' ? 'yolluk' : 'paspas', r, null); yl.r = r.w > r.d ? PI / 2 : 0;
-    } else if (r.t === 'balkon') {
+    } else if (r.t === 'balkon' || r.t === 'bahce') {
       put1('m_outdoor_table_chair_set_01', r, null);
       const run = bestRun(r.id, .9); if (run) put1('m_planter_box_01', r, run, run.L / 2 - .6);
     } else if (r.t === 'kiler') { const run = bestRun(r.id, 1.0); put1('m_steel_frame_shelves_02', r, run); }
@@ -1102,7 +1142,7 @@
   function refreshAll() { buildStatic(); refreshItems(); renderPanel(); renderSel(); setDayBtn(); $('#bCut').classList.toggle('on', !st.cut); }
 
   // ---------- Ana sayfa ----------
-  const RC = { salon: '#f6d7c3', mutfak: '#f9e7b5', yatak: '#d8e3f2', banyo: '#cfe9ea', antre: '#ece6dc', koridor: '#ece6dc', kiler: '#e3e0da', balkon: '#dfead2' };
+  const RC = { salon: '#f6d7c3', mutfak: '#f9e7b5', yatak: '#d8e3f2', banyo: '#cfe9ea', antre: '#ece6dc', koridor: '#ece6dc', kiler: '#e3e0da', balkon: '#dfead2', bahce: '#c8e0ad' };
   function miniPlan(p) {
     const b = p.b, pad = .3, W = b.x1 - b.x0 + pad * 2, D = b.z1 - b.z0 + pad * 2;
     return `<svg viewBox="${b.x0 - pad} ${b.z0 - pad} ${W} ${D}" aria-hidden="true">${p.rooms.map(r => `<rect x="${r.x}" y="${r.z}" width="${r.w}" height="${r.d}" fill="${RC[r.t]}" stroke="#1f2b4d" stroke-width=".09"/>`).join('')}
@@ -1139,7 +1179,7 @@
   function customSection() {
     const cards = CUST.map(c => {
       const A = aptById[c.id], p = getPlan(A), sv = get('yv:' + c.id);
-      return `<div class="apt own"><a href="#${c.id}" style="color:inherit;text-decoration:none;display:contents">${miniPlan(p)}<div><h3><span class="k">${esc(p.k)}</span>${esc(c.name || 'Evimiz')}</h3><div class="meta">Kendi çizdiğin ev · ~${Math.round(p.area)} m² · ${p.rooms.length} alan</div>${sv ? `<div class="saved">Tasarımın kayıtlı · ${sv.items?.length || 0} eşya</div>` : ''}</div></a><div class="ownb"><a class="btn dk" href="#${c.id}">3D'de aç</a><a class="btn" href="#ciz-${c.id}">Planı düzenle</a><button class="btn warn" data-del="${c.id}">Sil</button></div></div>`;
+      return `<div class="apt own"><a href="#${c.id}" style="color:inherit;text-decoration:none;display:contents">${miniPlan(p)}<div><h3><span class="k">${esc(p.k)}</span>${esc(c.name || 'Evimiz')}</h3><div class="meta">Kendi çizdiğin ev${A.nfl > 1 ? ' · ' + A.nfl + ' katlı' : ''} · ~${Math.round(p.area)} m² · ${p.rooms.length} alan</div>${sv ? `<div class="saved">Tasarımın kayıtlı · ${sv.items?.length || 0} eşya</div>` : ''}</div></a><div class="ownb"><a class="btn dk" href="#${c.id}">3D'de aç</a><a class="btn" href="#ciz-${c.id}">Planı düzenle</a><button class="btn warn" data-del="${c.id}">Sil</button></div></div>`;
     }).join('');
     return `<section class="floor" id="kendi"><h2>Kendi evimiz<small>evinizi kendiniz çizin</small></h2><div class="apts">${cards}<a class="apt newh" href="#ciz"><div class="plus">+</div><div><h3>Kendi evini çiz</h3><div class="meta">Odaları yerleştir, kapı ve pencereleri ekle; sonra 3D'de boya, döşe ve gez. Hazır bir daireden başlayabilirsin.</div></div></a></div></section>`;
   }
@@ -1147,7 +1187,7 @@
     const b = e.target.closest && e.target.closest('[data-del]'); if (!b) return;
     const c = CUST.find(c => c.id === b.dataset.del); if (!c) return;
     if (!confirm('"' + (c.name || 'Evimiz') + '" silinsin mi? Planı ve içindeki tasarım silinir.')) return;
-    put(CUSTK, (get(CUSTK) || []).filter(x => x.id !== c.id)); try { LS && LS.removeItem('yv:' + c.id); } catch (er) { } delete mem['yv:' + c.id];
+    put(CUSTK, (get(CUSTK) || []).filter(x => x.id !== c.id)); for (const k of Object.keys(aptById).filter(k => aptById[k].house === c.id)) { try { LS && LS.removeItem('yv:' + k); } catch (er) { } delete mem['yv:' + k]; }
     registerCustom(); renderHome();
   });
   window.YVAPI = {
@@ -1161,12 +1201,13 @@
       }
       return out;
     },
-    saved(id) { registerCustom(); const s = get('yv:' + id); if (s) { s.v = 1; put('yv:' + id, s); } }
+    saved(id) { registerCustom(); for (const k of Object.keys(aptById).filter(k => aptById[k].house === id)) { const s = get('yv:' + k); if (s) { s.v = 1; put('yv:' + k, s); } } }
   };
 
   // ---------- Yonlendirme ----------
   function openApt(id) {
     if (!aptById[id] && id.startsWith('ev-')) registerCustom();
+    const km = $('#katMenu'); if (km) km.remove();
     const a = aptById[id]; if (!a) { location.hash = ''; return; }
     $('#home').hidden = true; $('#ed').hidden = false; document.documentElement.classList.add('ined'); document.title = aptName(a) + ' · Yuvam';
     if (!init3d()) return;
@@ -1183,6 +1224,23 @@
     resize(); refreshAll(); framePlan(); gLabels.visible = true;
     if (!(st.v >= 2)) { installFixtures(true); refreshItems(); hist = [JSON.stringify(st)]; hi = 0; updUndo(); put(key(), st); }
     preloadThen(() => { st.items.forEach(fixYIfCeil); refreshItems(); });
+    $('#bKat').hidden = !(a.custom && a.nfl > 1); $('#bKat').querySelector('span').textContent = a.fl ? a.fl + '. kat' : 'Zemin';
+    if (arrive) { const ar = arrive; arrive = null; if (ar.walk) { enterWalk(); cam.position.set(ar.x, EYE, ar.z); yaw = Math.atan2(-ar.dx, -ar.dz); pitch = -.05; need = true; } }
+  }
+  // ---------- Katlar ----------
+  let arrive = null;
+  const floorId = (a, i) => i ? a.house + '-k' + i : a.house;
+  function goFloor(d, si) {
+    const a = apt; if (!a || !a.house) return;
+    const tid = floorId(a, a.fl + d); if (!aptById[tid]) { toast(d > 0 ? 'Üstte kat yok. Planı düzenle ekranından kat ekleyebilirsin.' : 'Altta kat yok'); return; }
+    const s = d > 0 ? plan.stairs[si] : plan.sdown[si]; if (!s) return;
+    const cx = s.x + s.w / 2, cz = s.z + s.d / 2, v = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }[s.dir];
+    const hl = (s.dir === 'N' || s.dir === 'S' ? s.d : s.w) / 2 + .55;
+    // yukari: ust uctan ileri; asagi: alt uctan geri
+    const k = d > 0 ? 1 : -1, x = cx + v[0] * hl * k, z = cz + v[1] * hl * k;
+    arrive = { x, z, dx: v[0] * k, dz: v[1] * k, walk: mode === 'walk' };
+    toast(d > 0 ? 'Üst kata çıkılıyor…' : 'Alt kata iniliyor…');
+    location.hash = tid;
   }
   function fixYIfCeil(it) { const d = YV.byId[it.id]; if (d && (d.fl || '').includes('c')) fixY(it); }
   function route() {
@@ -1202,6 +1260,15 @@
   $('#bDay').onclick = () => act('day', st.day ? '0' : '1');
   $('#grip').onclick = closeMenu;
   $('#bAdd').onclick = () => openMenu('esya');
+  $('#bKat').onclick = e => {
+    e.stopPropagation(); const old = $('#katMenu'); if (old) { old.remove(); return; }
+    const m = document.createElement('div'); m.id = 'katMenu'; m.className = 'katm';
+    const fl = Object.values(aptById).filter(x => x.house === apt.house).sort((p, q) => q.fl - p.fl);
+    m.innerHTML = fl.map(x => `<button data-id="${x.id}" class="${x.id === apt.id ? 'on' : ''}">${x.fl ? x.fl + '. kat' : 'Zemin kat'}</button>`).join('');
+    const r = $('#bKat').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px'; document.body.appendChild(m);
+    m.onclick = ev => { const b = ev.target.closest('button'); m.remove(); if (b && b.dataset.id !== apt.id) location.hash = b.dataset.id; };
+    setTimeout(() => addEventListener('pointerdown', function off(ev) { if (!m.contains(ev.target)) { m.remove(); removeEventListener('pointerdown', off, true); } }, true), 0);
+  };
   $('#bMenu').onclick = () => { if ($('#ed').classList.contains('mopen')) closeMenu(); else openMenu(); };
   // tam ekran
   const fsRoot = document.documentElement, fsReq = fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen, fsCur = () => document.fullscreenElement || document.webkitFullscreenElement;

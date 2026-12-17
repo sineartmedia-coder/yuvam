@@ -6,7 +6,7 @@
   const $ = s => document.querySelector(s);
   const TYPES = [
     ['salon', 'Salon', 5, 4], ['yatak', 'Yatak odası', 3.6, 3.4], ['mutfak', 'Mutfak', 3, 2.6], ['banyo', 'Banyo', 2.4, 2],
-    ['antre', 'Antre', 2, 2], ['koridor', 'Koridor', 1.4, 4], ['balkon', 'Balkon', 3.6, 1.4], ['kiler', 'Kiler', 1.4, 1.4]
+    ['antre', 'Antre', 2, 2], ['koridor', 'Koridor', 1.4, 4], ['balkon', 'Balkon', 3.6, 1.4], ['kiler', 'Kiler', 1.4, 1.4], ['bahce', 'Bahçe', 6, 5]
   ];
   const TN = Object.fromEntries(TYPES.map(t => [t[0], t[1]]));
   const FK = [
@@ -40,34 +40,47 @@
   }
 
   // ---------- Kayit ----------
-  function store() {
-    const L = api().get(api().CUSTK) || [];
-    const yat = P.rooms.filter(r => r.t === 'yatak').length, sal = P.rooms.some(r => r.t === 'salon') ? 1 : 0;
+  // ---------- Katlar ----------
+  function sync() { P.floors[P.cur] = { rooms: P.rooms, f: P.f, cols: P.cols }; }
+  function load(i) { P.cur = i; const fl = P.floors[i]; P.rooms = fl.rooms; P.f = fl.f; P.cols = fl.cols; }
+  const flName = i => i ? i + '. kat' : 'Zemin kat';
+  function floorRec(fl) {
+    const tmp = { rooms: P.rooms, f: P.f, cols: P.cols }; P.rooms = fl.rooms; P.f = fl.f; P.cols = fl.cols;
     const ok = P.f.filter(f => onWall(f));
-    const rec = {
-      id: P.id, name: P.name, n: P.name, k: yat + '+' + sal, f: ['Kendi çizimin'],
+    const o = {
       r: P.rooms.map(r => { const m = mainOf(r), a = [r.id, m.n, m.t, r2(r.x), r2(r.z), r2(r.w), r2(r.d)]; if (r.g) a.push(r.g); return a; }),
-      c: (P.cols || []).map(c => [r2(c.x), r2(c.z), r2(c.w), r2(c.d)]),
+      c: P.cols.filter(c => !c.st).map(c => [r2(c.x), r2(c.z), r2(c.w), r2(c.d)]),
+      s: P.cols.filter(c => c.st).map(c => [r2(c.x), r2(c.z), r2(c.w), r2(c.d), c.st]),
       d: ok.filter(f => f.k !== 'open' && f.k !== 'win').map(f => [r2(f.x), r2(f.z), f.ax, r2(f.w), f.k]),
       o: sharedSegs().map(s => s.map(r2)).concat(ok.filter(f => f.k === 'open').map(f => f.ax === 'x' ? [r2(f.x - f.w / 2), r2(f.z), r2(f.x + f.w / 2), r2(f.z)] : [r2(f.x), r2(f.z - f.w / 2), r2(f.x), r2(f.z + f.w / 2)])),
-      w: ok.filter(f => f.k === 'win').map(f => [r2(f.x), r2(f.z), f.ax, r2(f.w)]),
-      upd: Date.now()
+      w: ok.filter(f => f.k === 'win').map(f => [r2(f.x), r2(f.z), f.ax, r2(f.w)])
     };
+    P.rooms = tmp.rooms; P.f = tmp.f; P.cols = tmp.cols; return o;
+  }
+  function store() {
+    sync();
+    const L = api().get(api().CUSTK) || [], all = P.floors.flatMap(f => f.rooms).filter(r => !r.g);
+    const yat = all.filter(r => r.t === 'yatak').length, sal = all.some(r => r.t === 'salon') ? 1 : 0;
+    const rec = Object.assign({ id: P.id, name: P.name, n: P.name, k: yat + '+' + sal, f: ['Kendi çizimin'].concat(P.floors.length > 1 ? [P.floors.length + ' katlı'] : []) }, floorRec(P.floors[0]), { up: P.floors.slice(1).map(floorRec), upd: Date.now() });
     const i = L.findIndex(x => x.id === P.id); if (i >= 0) L[i] = rec; else L.push(rec);
     api().put(api().CUSTK, L);
   }
-  function fromRec(c) {
+  function parseFloor(c) {
     const f = [];
     (c.d || []).forEach(d => f.push({ k: d[4] || 'in', x: d[0], z: d[1], ax: d[2], w: d[3] }));
     (c.o || []).forEach(o => { const isX = Math.abs(o[1] - o[3]) < .01; f.push(isX ? { k: 'open', x: r2((o[0] + o[2]) / 2), z: o[1], ax: 'x', w: r2(Math.abs(o[2] - o[0])) } : { k: 'open', x: o[0], z: r2((o[1] + o[3]) / 2), ax: 'z', w: r2(Math.abs(o[3] - o[1])) }); });
     (c.w || []).forEach(w => f.push({ k: 'win', x: w[0], z: w[1], ax: w[2], w: w[3] }));
-    // parca odalarin otomatik gecislerini ayikla
-    const rooms = c.r.map(r => { const o = { id: r[0], n: r[1], t: r[2], x: r[3], z: r[4], w: r[5], d: r[6] }; if (r[7]) o.g = r[7]; return o; });
+    const rooms = (c.r || []).map(r => { const o = { id: r[0], n: r[1], t: r[2], x: r[3], z: r[4], w: r[5], d: r[6] }; if (r[7]) o.g = r[7]; return o; });
     const tmp = P; P = { rooms }; const ss = sharedSegs().map(s => s.map(r2).join(',')); P = tmp;
     const f2 = f.filter(x => x.k !== 'open' || !ss.includes((x.ax === 'x' ? [r2(x.x - x.w / 2), x.z, r2(x.x + x.w / 2), x.z] : [x.x, r2(x.z - x.w / 2), x.x, r2(x.z + x.w / 2)]).map(r2).join(',')));
-    return { id: c.id, name: c.name || c.n || 'Evimiz', rooms, f: f2, cols: (c.c || []).map(k => ({ x: k[0], z: k[1], w: k[2], d: k[3] })) };
+    const cols = (c.c || []).map(k => ({ x: k[0], z: k[1], w: k[2], d: k[3] })).concat((c.s || []).map(k => ({ x: k[0], z: k[1], w: k[2], d: k[3], st: k[4] || 'N' })));
+    return { rooms, f: f2, cols };
   }
-  const snap = () => JSON.stringify({ rooms: P.rooms, f: P.f, name: P.name, cols: P.cols });
+  function fromRec(c) {
+    const floors = [parseFloor(c), ...(c.up || []).map(parseFloor)];
+    return { id: c.id, name: c.name || c.n || 'Evimiz', floors, cur: 0, rooms: floors[0].rooms, f: floors[0].f, cols: floors[0].cols };
+  }
+  const snap = () => { sync(); return JSON.stringify({ floors: P.floors, cur: P.cur, name: P.name }); };
   function commit() {
     const s = snap(); if (hist[hi] === s) return;
     hist = hist.slice(0, hi + 1); hist.push(s); if (hist.length > 80) hist.shift(); hi = hist.length - 1;
@@ -75,7 +88,7 @@
   }
   function undo(d) {
     const n = hi + d; if (n < 0 || n >= hist.length) return; hi = n;
-    const o = JSON.parse(hist[hi]); P.rooms = o.rooms; P.f = o.f; P.name = o.name; P.cols = o.cols || []; $('#peName').value = P.name;
+    const o = JSON.parse(hist[hi]); P.floors = o.floors; P.name = o.name; load(Math.min(o.cur, P.floors.length - 1)); renderFloors(); $('#peName').value = P.name;
     sel = null; store(); render(); panel(); updUndo();
   }
   function updUndo() { $('#peUndo').disabled = hi <= 0; $('#peRedo').disabled = hi >= hist.length - 1; }
@@ -97,6 +110,7 @@
     return lineIv(f.ax, c).some(v => p - f.w / 2 >= v[0] - .011 && p + f.w / 2 <= v[1] + .011);
   }
   const overlap = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > .02 && Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z) > .02;
+  const overlapR = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > -.01 && Math.min(a.z + a.d, b.z + b.d) - Math.max(a.z, b.z) > -.01;
   const clash = (r, skip) => P.rooms.some(o => o !== r && !(skip && skip.includes(o)) && overlap(r, o));
   function bounds() {
     if (!P.rooms.length) return { x0: 0, z0: 0, x1: 6, z1: 5 };
@@ -138,7 +152,21 @@
     // parcalar arasi dikis (duvar yok)
     for (const s of sharedSegs()) { const r = P.rooms.find(o => (s[0] === s[2] ? (eq(o.x, s[0]) || eq(o.x + o.w, s[0])) : (eq(o.z, s[1]) || eq(o.z + o.d, s[1])))); g += `<line x1="${s[0]}" y1="${s[1]}" x2="${s[2]}" y2="${s[3]}" stroke="${RC[r ? r.t : 'salon'] || '#eee'}" stroke-width="${6 * px}" stroke-dasharray="${2 * px} ${3 * px}"/>`; }
     // kolonlar
-    for (const c of P.cols) g += `<rect x="${c.x}" y="${c.z}" width="${c.w}" height="${c.d}" fill="#4a5168" stroke="${sel && sel.c === c ? '#ff6a3d' : '#1f2b4d'}" stroke-width="${(sel && sel.c === c ? 3 : 1.5) * px}"/>`;
+    // alt kat golgesi ve merdiven bosluklari
+    if (P.cur > 0) {
+      const lo = P.floors[P.cur - 1];
+      for (const r of lo.rooms) g += `<rect x="${r.x}" y="${r.z}" width="${r.w}" height="${r.d}" fill="none" stroke="#7c879c" stroke-width="${1.5 * px}" stroke-dasharray="${5 * px} ${4 * px}" opacity=".8" pointer-events="none"/>`;
+      for (const s of lo.cols.filter(c => c.st)) g += `<rect x="${s.x}" y="${s.z}" width="${s.w}" height="${s.d}" fill="#2b2a28" opacity=".55"/><text x="${s.x + s.w / 2}" y="${s.z + s.d / 2}" font-size="${Math.min(11 * px, s.w * .22)}" class="mt" fill="#fff" style="fill:#fff">Merdiven boşluğu</text>`;
+    }
+    for (const c of P.cols.filter(c => c.st)) {
+      const on = sel && sel.c === c, along = c.st === 'N' || c.st === 'S', n = 10;
+      g += `<rect x="${c.x}" y="${c.z}" width="${c.w}" height="${c.d}" fill="#dcc6a6" stroke="${on ? '#ff6a3d' : '#6b4a33'}" stroke-width="${(on ? 3 : 1.5) * px}"/>`;
+      for (let k = 1; k < n; k++) g += along ? `<line x1="${c.x}" x2="${c.x + c.w}" y1="${c.z + c.d * k / n}" y2="${c.z + c.d * k / n}" stroke="#8a6a4a" stroke-width="${px}"/>` : `<line y1="${c.z}" y2="${c.z + c.d}" x1="${c.x + c.w * k / n}" x2="${c.x + c.w * k / n}" stroke="#8a6a4a" stroke-width="${px}"/>`;
+      const cx = c.x + c.w / 2, cz = c.z + c.d / 2, v = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }[c.st], hl = (along ? c.d : c.w) / 2 - .15, ah = Math.min(.25, (along ? c.w : c.d) * .3);
+      const tx = cx + v[0] * hl, tz = cz + v[1] * hl;
+      g += `<line x1="${cx - v[0] * hl}" y1="${cz - v[1] * hl}" x2="${tx}" y2="${tz}" stroke="#1f2b4d" stroke-width="${2.5 * px}"/><path d="M${tx} ${tz} L${tx - v[0] * ah - v[1] * ah} ${tz - v[1] * ah - v[0] * ah} M${tx} ${tz} L${tx - v[0] * ah + v[1] * ah} ${tz - v[1] * ah + v[0] * ah}" stroke="#1f2b4d" stroke-width="${2.5 * px}" fill="none" stroke-linecap="round"/>`;
+    }
+    for (const c of P.cols.filter(c => !c.st)) g += `<rect x="${c.x}" y="${c.z}" width="${c.w}" height="${c.d}" fill="#4a5168" stroke="${sel && sel.c === c ? '#ff6a3d' : '#1f2b4d'}" stroke-width="${(sel && sel.c === c ? 3 : 1.5) * px}"/>`;
     // kapi/gecis/pencere
     for (const f of P.f) {
       const ok = onWall(f), on = sel && sel.f === f, h = f.w / 2;
@@ -154,16 +182,19 @@
     root.innerHTML = g;
   }
   function handles(r) {
+    const o = Math.min(r.w, r.d) * V.s < 70 ? 16 / V.s : 0; // kucuk nesnede noktalar disarida
     return [
-      { side: 'W', ax: 'x', x: r.x, z: r.z + r.d / 2 }, { side: 'E', ax: 'x', x: r.x + r.w, z: r.z + r.d / 2 },
-      { side: 'N', ax: 'z', x: r.x + r.w / 2, z: r.z }, { side: 'S', ax: 'z', x: r.x + r.w / 2, z: r.z + r.d }
+      { side: 'W', ax: 'x', x: r.x - o, z: r.z + r.d / 2 }, { side: 'E', ax: 'x', x: r.x + r.w + o, z: r.z + r.d / 2 },
+      { side: 'N', ax: 'z', x: r.x + r.w / 2, z: r.z - o }, { side: 'S', ax: 'z', x: r.x + r.w / 2, z: r.z + r.d + o }
     ];
   }
 
   // ---------- Isabet testi ----------
   function hit(p) {
     const tol = 16 / V.s;
-    const hs = sel && (sel.r || sel.c); if (hs) for (const hd of handles(hs)) if (Math.hypot(hd.x - p.x, hd.z - p.z) < 22 / V.s) return sel.c ? { t: 'chandle', c: sel.c, side: hd.side } : { t: 'handle', r: sel.r, side: hd.side };
+    const hs = sel && (sel.r || sel.c); if (hs) for (const hd of handles(hs)) if (Math.hypot(hd.x - p.x, hd.z - p.z) < Math.min(22, Math.max(12, Math.min(hs.w, hs.d) * V.s * .45 + 8)) / V.s) return sel.c ? { t: 'chandle', c: sel.c, side: hd.side } : { t: 'handle', r: sel.r, side: hd.side };
+    const inCol = P.cols.slice().reverse().find(c => p.x > c.x && p.x < c.x + c.w && p.z > c.z && p.z < c.z + c.d);
+    if (inCol) return { t: 'col', c: inCol };
     let bf = null, bd = tol;
     for (const f of P.f) {
       const h = f.w / 2, d = f.ax === 'x' ? Math.hypot(Math.max(0, Math.abs(p.x - f.x) - h), p.z - f.z) : Math.hypot(p.x - f.x, Math.max(0, Math.abs(p.z - f.z) - h));
@@ -260,11 +291,28 @@
     if (s === 'E') c.w = r2(Math.max(.1, v - c.x)); else if (s === 'W') { const x1 = c.x + c.w; c.x = Math.min(v, x1 - .1); c.w = r2(x1 - c.x); }
     else if (s === 'S') c.d = r2(Math.max(.1, v - c.z)); else { const z1 = c.z + c.d; c.z = Math.min(v, z1 - .1); c.d = r2(z1 - c.z); }
   }
-  function addCol() {
+  function addCol(stair) {
     const r = sel && sel.r, W = svg.clientWidth, Hh = svg.clientHeight;
     const cx = r ? r.x + r.w / 2 : V.vx + W / 2 / V.s, cz = r ? r.z + r.d / 2 : V.vy + Hh / 2 / V.s;
-    const c = { x: sn(cx - .2), z: sn(cz - .2), w: .4, d: .4 }; P.cols.push(c); sel = { c }; commit(); render(); panel();
-    toast('Kolonu sürükle; duvara ve köşeye yapışır. Turuncu noktalardan boyutlandır.');
+    const w = stair ? 1 : .4, d = stair ? 3 : .4;
+    const c = { x: sn(cx - w / 2), z: sn(cz - d / 2), w, d }; if (stair) c.st = 'N';
+    P.cols.push(c); sel = { c }; commit(); render(); panel();
+    toast(stair ? 'Merdiveni duvara yasla. Ok yukarı çıkış yönü; üst katta aynı yerde merdiven boşluğu açılır.' : 'Kolonu sürükle; duvara ve köşeye yapışır. Turuncu noktalardan boyutlandır.');
+  }
+  function renderFloors() {
+    const el = $('#peFl'); if (!el) return;
+    el.innerHTML = P.floors.map((f, i) => `<button data-i="${i}" class="${i === P.cur ? 'on' : ''}">${flName(i)}</button>`).reverse().join('') + '<button data-i="add" class="add">+ Kat</button>';
+  }
+  function switchFloor(i) { sync(); load(i); sel = null; closeMenuP(); renderFloors(); render(); panel(); }
+  function addFloor() {
+    sync(); const top = P.floors[P.floors.length - 1];
+    const rooms = top.rooms.filter(r => r.t !== 'bahce').map(r => ({ ...r })), f = top.f.filter(x => x.k === 'win').map(x => ({ ...x }));
+    P.floors.push({ rooms, f, cols: [] }); load(P.floors.length - 1); sel = null; commit(); renderFloors(); render(); panel();
+    toast(flName(P.cur) + ' eklendi: alttaki katın odaları kopyalandı. Değiştir, kapıları ekle; alt kata “+ Merdiven” koymayı unutma.');
+  }
+  function delFloor() {
+    if (!P.cur) return;
+    dlg(flName(P.cur) + ' silinsin mi?', '<p>Bu kattaki odalar, kapılar ve merdivenler silinir.</p>', [['Vazgeç', null], ['Katı sil', () => { sync(); P.floors.splice(P.cur, 1); load(Math.min(P.cur, P.floors.length - 1)); sel = null; commit(); renderFloors(); render(); panel(); }]]);
   }
   function addPart(r) {
     const w = r2(clamp(Math.min(2, r.w * .5), .6, 3)), d = r2(clamp(Math.min(1.5, r.d * .5), .6, 3)), p = { id: r.id + '_p' + (partsOf(r).length + 1), n: r.n, t: r.t, x: 0, z: 0, w, d, g: r.id };
@@ -395,6 +443,19 @@
   // ---------- Alt panel ----------
   function panel() {
     const B = $('#peSheet');
+    if (sel && sel.c && sel.c.st) {
+      const c = sel.c;
+      B.innerHTML = `<div class="pr"><b class="pf">Merdiven</b><button class="btn warn" id="peCDel">Sil</button><button class="btn dk" id="peOk" aria-label="Tamam">✓</button></div>
+        <div class="pt">${[['N', '↑ Yukarı'], ['S', '↓ Aşağı'], ['W', '← Sola'], ['E', '→ Sağa']].map(d => `<button data-d="${d[0]}" class="${d[0] === c.st ? 'on' : ''}">Çıkış ${d[1]}</button>`).join('')}</div>
+        <div class="pr dims"><label>En <input id="peCW" type="number" inputmode="decimal" step="0.1" min="0.6" value="${c.w}"> m</label><label>Boy <input id="peCD" type="number" inputmode="decimal" step="0.1" min="1" value="${c.d}"> m</label></div>
+        <p class="pn">Bu kattan üst kata çıkar; üst katta aynı yere merdiven boşluğu açılır. 3D'de merdivene dokununca kat değişir.</p>`;
+      $('#peCDel').onclick = () => { P.cols = P.cols.filter(x => x !== c); sel = null; commit(); render(); panel(); };
+      $('#peOk').onclick = () => { sel = null; render(); panel(); };
+      B.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const was = c.st === 'N' || c.st === 'S', now = b.dataset.d === 'N' || b.dataset.d === 'S'; if (was !== now) { const t = c.w; c.w = c.d; c.d = t; } c.st = b.dataset.d; commit(); render(); panel(); });
+      const cd = (k, el) => { const v = r2(parseFloat(String(el.value).replace(',', '.'))); if (v >= .5 && v <= 10) { c[k] = v; commit(); render(); } };
+      $('#peCW').onchange = () => cd('w', $('#peCW')); $('#peCD').onchange = () => cd('d', $('#peCD'));
+      B.hidden = false; return;
+    }
     if (sel && sel.c) {
       const c = sel.c;
       B.innerHTML = `<div class="pr"><b class="pf">Kolon</b><button class="btn warn" id="peCDel">Sil</button><button class="btn dk" id="peOk" aria-label="Tamam">✓</button></div>
@@ -428,7 +489,7 @@
       $('#pePart').onclick = () => addPart(r);
       $('#peDel').onclick = () => delRoom(r);
       $('#peOk').onclick = () => { sel = null; render(); panel(); };
-      B.querySelectorAll('.pt button').forEach(b => b.onclick = () => { const old = TN[r.t]; r.t = b.dataset.t; if (r.n === old || /^(Salon|Yatak odası|Mutfak|Banyo|Antre|Koridor|Balkon|Kiler)( \d+)?$/.test(r.n)) r.n = newName(r.t); partsOf(r).forEach(p => { p.t = r.t; p.n = r.n; }); commit(); render(); panel(); });
+      B.querySelectorAll('.pt button').forEach(b => b.onclick = () => { const old = TN[r.t]; r.t = b.dataset.t; if (r.n === old || /^(Salon|Yatak odası|Mutfak|Banyo|Antre|Koridor|Balkon|Kiler|Bahçe)( \d+)?$/.test(r.n)) r.n = newName(r.t); partsOf(r).forEach(p => { p.t = r.t; p.n = r.n; }); commit(); render(); panel(); });
       const dim = (k, el) => { const v = r2(parseFloat(String(el.value).replace(',', '.'))); if (!(v >= .6 && v <= 30)) { panelDims(); return; } const o = r[k]; r[k] = v; if (clash(r)) { r[k] = o; toast('Yanındaki odaya çarpıyor; önce onu kaydır'); panelDims(); return; } boundaryFeats(r); P.f = P.f.slice(); commit(); render(); };
       $('#peW').onchange = () => dim('w', $('#peW')); $('#peD').onchange = () => dim('d', $('#peD'));
       B.hidden = false;
@@ -446,8 +507,8 @@
       B.querySelectorAll('.pt button').forEach(b => b.onclick = () => { if (b.dataset.k === 'main') P.f = P.f.filter(x => x === f || x.k !== 'main'); f.k = b.dataset.k; commit(); render(); panel(); });
       B.hidden = false;
     } else {
-      B.innerHTML = `<div class="pr"><button class="btn pri" id="peAdd">+ Oda ekle</button><button class="btn" id="peCol">+ Kolon</button><span class="pn">Odaya dokun: seç · sürükle: taşı · duvara dokun: kapı / pencere ekle · iki parmak: yakınlaştır</span></div>`;
-      $('#peCol').onclick = addCol;
+      B.innerHTML = `<div class="pr"><button class="btn pri" id="peAdd">+ Oda ekle</button><button class="btn" id="peCol">+ Kolon</button><button class="btn" id="peSt">+ Merdiven</button>${P.cur ? '<button class="btn warn" id="peFlDel">Katı sil</button>' : ''}<span class="pn">Odaya dokun: seç · sürükle: taşı · duvara dokun: kapı / pencere ekle · iki parmak: yakınlaştır</span></div>`;
+      $('#peCol').onclick = () => addCol(false); $('#peSt').onclick = () => addCol(true); if ($('#peFlDel')) $('#peFlDel').onclick = delFloor;
       $('#peAdd').onclick = () => {
         const B2 = $('#peSheet');
         B2.innerHTML = `<div class="pr"><b class="pf">Hangi oda?</b><button class="btn" id="peCancel">Vazgeç</button></div><div class="pt big">${TYPES.map(t => `<button data-t="${t[0]}"><i style="background:${api().RC[t[0]]}"></i>${t[1]}</button>`).join('')}</div>`;
@@ -462,13 +523,23 @@
 
   // ---------- Kontrol ve 3D ----------
   function check() {
+    sync(); const cur = P.cur, out = [];
+    P.floors.forEach((fl, i) => { load(i); const pre = P.floors.length > 1 ? flName(i) + ': ' : ''; checkFloor(i).forEach(w => out.push(pre + w)); });
+    load(cur); return out;
+  }
+  function checkFloor(fi) {
     const warn = [], ok = P.f.filter(onWall), bad = P.f.length - ok.length;
-    if (!P.rooms.length) return ['Hiç oda yok. Önce “Oda ekle” ile odaları yerleştir.'];
-    const main = ok.find(f => f.k === 'main');
-    if (!main) warn.push('Giriş kapısı yok. Dış duvara dokunup “Giriş kapısı” ekle.');
+    if (!P.rooms.length) return [fi ? 'Bu katta oda yok.' : 'Hiç oda yok. Önce “Oda ekle” ile odaları yerleştir.'];
+    const inR = (x, z) => P.rooms.find(r => x > r.x - .01 && x < r.x + r.w + .01 && z > r.z - .01 && z < r.z + r.d + .01);
+    const below = fi ? P.floors[fi - 1].cols.filter(c => c.st) : [];
+    if (fi && !below.length) warn.push('Bu kata çıkan merdiven yok. Alt kata “+ Merdiven” ekle.');
+    for (const s of below) { const v = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }[s.st], hl = (s.st === 'N' || s.st === 'S' ? s.d : s.w) / 2 + .4; if (!inR(s.x + s.w / 2 + v[0] * hl, s.z + s.d / 2 + v[1] * hl)) warn.push('Merdivenin çıktığı yerde oda yok; merdivenin önüne bir oda ya da koridor koy.'); }
+    if (P.cols.some(c => c.st) && fi === P.floors.length - 1) warn.push('Merdiven var ama üstte kat yok. Üstteki “+ Kat” ile kat ekle.');
+    const main = fi ? null : ok.find(f => f.k === 'main');
+    if (!fi && !main) warn.push('Giriş kapısı yok. Dış duvara dokunup “Giriş kapısı” ekle.');
     // baglanti: kapi ve gecislerden odalar arasi
     const at = (f, r) => f.ax === 'x' ? (eq(f.z, r.z) || eq(f.z, r.z + r.d)) && f.x > r.x - .01 && f.x < r.x + r.w + .01 : (eq(f.x, r.x) || eq(f.x, r.x + r.w)) && f.z > r.z - .01 && f.z < r.z + r.d + .01;
-    const start = main ? P.rooms.find(r => at(main, r)) : (P.rooms.find(r => r.t === 'antre') || P.rooms.find(r => r.t === 'salon') || P.rooms[0]);
+    const bs = below[0], start = main ? P.rooms.find(r => at(main, r)) : bs ? (inR(bs.x + bs.w / 2, bs.z + bs.d / 2) || P.rooms.find(r => overlapR(r, bs)) || P.rooms[0]) : (P.rooms.find(r => r.t === 'antre') || P.rooms.find(r => r.t === 'salon') || P.rooms[0]);
     if (start) {
       const seen = new Set([start]), q = [start];
       while (q.length) {
@@ -485,8 +556,8 @@
   function go3d() {
     closeMenuP();
     const w = check();
-    if (!P.rooms.length) { toast(w[0]); return; }
-    const finish = () => { store(); api().saved(P.id); location.hash = P.id; };
+    if (!P.floors[0].rooms.length) { toast('Zemin katta hiç oda yok'); return; }
+    const finish = () => { store(); api().saved(P.id); location.hash = P.cur && P.rooms.length ? P.id + '-k' + P.cur : P.id; };
     if (!w.length) return finish();
     dlg('Kontrol', w.map(x => `<p>• ${esc(x)}</p>`).join(''), [['Düzelt', null], ['Yine de 3D\'de aç', finish]]);
   }
@@ -516,6 +587,7 @@
         P.name = 'Evimiz (' + T.find(x => x.key === k).k + ')';
         $('#peName').value = P.name;
       }
+      P.floors = []; P.cur = 0; sync(); renderFloors();
       hist = []; hi = -1; commit(); store(); history.replaceState(null, '', '#ciz-' + P.id);
       fit(); render(); panel();
       toast('Odaya dokunup sürükle, kenar noktalarından boyutlandır');
@@ -533,7 +605,7 @@
       <button class="tb" id="peRedo" aria-label="Yinele"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
       <button class="tb" id="peFit" aria-label="Sığdır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button class="tb go" id="pe3d">3D'de aç</button></div>
-      <div id="peSheet"></div><div id="peToast"></div>`;
+      <div id="peFl" class="pfl"></div><div id="peSheet"></div><div id="peToast"></div>`;
     svg = $('#peSvg'); root = $('#peRoot');
     svg.addEventListener('pointerdown', down); svg.addEventListener('pointermove', move);
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
@@ -542,6 +614,7 @@
     $('#peUndo').onclick = () => undo(-1); $('#peRedo').onclick = () => undo(1);
     $('#peFit').onclick = () => { fit(); render(); };
     $('#pe3d').onclick = go3d;
+    $('#peFl').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i === 'add') addFloor(); else switchFloor(+b.dataset.i); };
     $('#peName').onchange = () => { P.name = $('#peName').value.trim() || 'Evimiz'; commit(); };
     addEventListener('resize', () => { if (!$('#pe').hidden) render(); });
     addEventListener('keydown', e => {
@@ -558,6 +631,8 @@
       if (rec) { P = fromRec(rec); }
       else P = { id: 'ev-' + Date.now().toString(36), name: 'Evimiz', rooms: [], f: [], cols: [] };
       if (!P.cols) P.cols = [];
+      if (!P.floors) { P.floors = []; P.cur = 0; sync(); }
+      renderFloors();
       $('#peName').value = P.name;
       hist = [snap()]; hi = 0; updUndo();
       requestAnimationFrame(() => { fit(); render(); panel(); if (!rec) startDialog(); });
