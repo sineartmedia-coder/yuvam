@@ -69,7 +69,7 @@ h1,h2,h3{margin:0;line-height:1.08}
 .seg button.on{background:var(--blue);color:#fff}
 .seg svg{width:18px;height:18px}
 .sp{flex:1}
-#selbar{position:absolute;left:50%;transform:translateX(-50%);top:64px;display:flex;gap:6px;background:rgba(255,255,255,.96);border-radius:14px;padding:5px;box-shadow:0 4px 16px rgba(0,0,0,.22);align-items:center;max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:center}
+#selbar{position:absolute;width:max-content;left:50%;transform:translateX(-50%);top:64px;display:flex;gap:6px;background:rgba(255,255,255,.96);border-radius:14px;padding:5px;box-shadow:0 4px 16px rgba(0,0,0,.22);align-items:center;max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:center}
 #selbar .nm{font-weight:700;font-size:14px;color:#1b2133;padding:0 8px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #selbar button{width:44px;height:40px;border:0;border-radius:10px;background:#f1ece4;color:#1b2133;display:flex;align-items:center;justify-content:center}
 #selbar button.del{background:#ffe3da;color:#c0391b}
@@ -114,7 +114,12 @@ h1,h2,h3{margin:0;line-height:1.08}
 .it{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:6px 6px 8px;text-align:left;display:flex;flex-direction:column;gap:4px}
 .it:hover{border-color:var(--coral)}
 .it .th{aspect-ratio:1;border-radius:10px;background:light-dark(#f1ece4,#232b44);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.it img{width:100%;height:100%;object-fit:contain}
+.it img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.it{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.it.lift{outline:3px solid var(--coral);transform:scale(.96)}
+.fab{position:absolute;right:18px;bottom:36px;z-index:4;display:flex;align-items:center;gap:8px;height:54px;padding:0 20px;border:0;border-radius:27px;background:var(--coral);color:#fff;font:700 16px/1 inherit;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.fab svg{width:22px;height:22px}
+.fab[hidden]{display:none}
 .it b{font-size:13px;font-weight:600;line-height:1.2}
 .it small{font-size:12px;color:var(--mute)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -157,6 +162,12 @@ input[type=range]{width:100%;accent-color:var(--coral);height:30px}
   .tabs{padding:0 8px 8px;background:var(--sand)}
   #joy{bottom:30px}
   .walk #panel{display:none}
+  .walk.wadd #panel{display:flex;height:52vh}
+  .walk.wadd #joy,.walk.wadd #hint,.walk.wadd .fab{display:none}
+  .walk #selbar{bottom:186px!important}
+  .walk.wadd #selbar{bottom:calc(52vh + 10px)!important}
+  .walk #selbar .nm{display:none}
+  .walk #selbar button{width:42px}
   #selbar{top:auto;bottom:calc(48vh + 10px)}
   #panel.min~#selbar{bottom:128px}
   .hide-s{display:none!important}
@@ -212,6 +223,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:30px}
     <div id="joy" hidden><div id="knob"></div></div>
     <div id="cross" hidden></div>
     <div id="hint" hidden></div>
+    <button id="bAdd" class="fab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Eşya ekle</button>
   </div>
   <aside id="panel">
     <button class="grip" id="grip" aria-label="Paneli aç / kapat"></button>
