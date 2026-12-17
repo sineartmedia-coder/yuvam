@@ -1,0 +1,12 @@
+{
+  "name": "Yuvam",
+  "short_name": "Yuvam",
+  "description": "Evlenmeden önce evini 3D tasarla",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0d1424",
+  "theme_color": "#1f2b4d",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

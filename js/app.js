@@ -532,7 +532,11 @@
     if (fl.includes('w') && (it.y || 0) > .1) snapWall(it, it.x, it.z); else keepIn(it);
     if (fl.includes('s')) it.y = stackY(it);
   }
-  function closeSheet() { if (innerWidth < 900) { if (mode === 'walk') $('#ed').classList.remove('wadd'); else $('#panel').classList.add('min'); } }
+  const isMob = () => matchMedia('(max-width:899px), (max-height:520px)').matches;
+  function openMenu(t) { if (t) setTab(t); if (isMob()) { $('#ed').classList.add('mopen'); $('#hint').hidden = true; } }
+  function closeMenu() { $('#ed').classList.remove('mopen'); }
+  const closeSheet = closeMenu;
+  let roomBar = false;
   function addItem(id, at, quiet) {
     const d = YV.byId[id]; if (!d) return;
     const it = { uid: newUid(), id, x: 0, z: 0, r: 0, y: d.y || 0 };
@@ -574,6 +578,7 @@
   function bindPointer() {
     ray = new THREE.Raycaster(); ndc = new THREE.Vector2(); groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     cv.addEventListener('pointerdown', e => {
+      if ($('#ed').classList.contains('mopen')) { closeMenu(); e.stopImmediatePropagation(); down = null; return; }
       cv.focus({ preventScroll: true });
       down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
       if (drag) return;
@@ -620,15 +625,15 @@
     const walk = mode === 'walk';
     if (!h) { select(null); if (walk) closeSheet(); return; }
     const it = rootItem(h.object);
-    if (it && it.parent === gItems) { select(it.userData.uid); if (!walk) setTab('sec'); else if (!$('#ed').classList.contains('wadd')) toast('Seçildi: sürükleyerek taşı, alttaki düğmelerle çevir'); return; }
+    if (it && it.parent === gItems) { select(it.userData.uid); if (!isMob()) setTab('sec'); else toast('Seçildi: sürükleyerek taşı, düğmelerle çevir'); return; }
     const ud = h.object.userData;
-    if (ud.wall) { selItem = null; selRoom = ud.room; selWall = ud.wall; wallTarget = 'wall'; highlight(); attachHelper(); renderSel(); setTab('oda'); return; }
-    if (ud.room) { if (walk) { select(null); closeSheet(); return; } selItem = null; selRoom = ud.room; selWall = null; highlight(); attachHelper(); setTab('oda'); return; }
-    if (ud.door) { if (ud.di != null) toggleDoor(ud.di); else { select(null); setTab('ev'); } return; }
+    if (ud.wall) { selItem = null; selRoom = ud.room; selWall = ud.wall; wallTarget = 'wall'; roomBar = true; highlight(); attachHelper(); renderSel(); if (!isMob()) setTab('oda'); else if (tab === 'oda') renderPanel(); return; }
+    if (ud.room) { if (walk) { select(null); closeSheet(); return; } selItem = null; selRoom = ud.room; selWall = null; roomBar = true; highlight(); attachHelper(); renderSel(); if (!isMob()) setTab('oda'); else if (tab === 'oda') renderPanel(); return; }
+    if (ud.door) { if (ud.di != null) toggleDoor(ud.di); else { select(null); if (!isMob()) setTab('ev'); } return; }
     select(null);
   }
   function select(uid) {
-    selItem = uid; if (uid) { const it = st.items.find(x => x.uid === uid); const r = it && roomAt(it.x, it.z); if (r) selRoom = r.id; selWall = null; }
+    selItem = uid; roomBar = false; if (uid) { const it = st.items.find(x => x.uid === uid); const r = it && roomAt(it.x, it.z); if (r) selRoom = r.id; selWall = null; }
     attachHelper(); highlight(); renderSel(); if (tab === 'sec' || (uid && tab !== 'esya')) renderPanel(); else updDot();
   }
   function highlight() {
@@ -666,19 +671,19 @@
     }
     yaw = Math.atan2(-(tx - cam.position.x), -(tz - cam.position.z)); pitch = -.05;
     cam.fov = 70; cam.updateProjectionMatrix();
-    $('#joy').hidden = false; $('#cross').hidden = false; $('#hint').hidden = false; $('#bAdd').hidden = false; $('#ed').classList.remove('wadd');
+    $('#joy').hidden = false; $('#cross').hidden = false; $('#hint').hidden = false; closeMenu();
     $('#hint').innerHTML = matchMedia('(pointer:coarse)').matches ? 'Sol daireyle yürü, ekranı sürükleyerek bak. Kapıya dokununca açılır. “Eşya ekle”den eşyayı basılı tutup ekrana sürükle. Eşyaya dokununca seçilir, parmağınla taşırsın.' : '<span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> yürü · sürükle veya tıkla ve fareyle bak · <span class="kbd">E</span> veya tıkla: kapı aç/kapa · eşyayı listeden sahneye sürükle · eşyaya tıkla, sonra sürükle · <span class="kbd">Esc</span> fareyi bırak';
     clearTimeout(enterWalk.t); enterWalk.t = setTimeout(() => { $('#hint').hidden = true; }, 12000);
     setSeg(); buildStatic(); gLabels.visible = false; attachHelper(); highlight(); need = true;
   }
   function exitWalk() {
     if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) { }
-    mode = 'plan'; $('#ed').classList.remove('walk', 'wadd'); ctl.enabled = true; $('#joy').hidden = true; $('#cross').hidden = true; $('#hint').hidden = true; $('#bAdd').hidden = true;
+    mode = 'plan'; $('#ed').classList.remove('walk'); closeMenu(); ctl.enabled = true; $('#joy').hidden = true; $('#cross').hidden = true; $('#hint').hidden = true;
     cam.fov = 55; cam.updateProjectionMatrix(); gLabels.visible = true; setSeg(); buildStatic(); framePlan(); attachHelper();
   }
   function framePlan() {
-    const b = plan.b, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, s = Math.max(b.x1 - b.x0, b.z1 - b.z0) * clamp(1 / (cam.aspect || 1), 1, 1.9) * (innerWidth < 900 ? 1.15 : 1);
-    ctl.target.set(cx, 0, cz + (innerWidth < 900 ? s * .22 : 0)); cam.position.set(cx, s * 1.05 + 2, cz + s * .8 + 1); ctl.update(); need = true;
+    const b = plan.b, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, s = Math.max(b.x1 - b.x0, b.z1 - b.z0) * clamp(1 / (cam.aspect || 1), 1, 1.9) * (isMob() ? 1.1 : 1);
+    ctl.target.set(cx, 0, cz); cam.position.set(cx, s * 1.05 + 2, cz + s * .8 + 1); ctl.update(); need = true;
   }
   function lookStart(e) {
     if (e.target !== cv) return;
@@ -909,7 +914,7 @@
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
   };
   function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
-  function setTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); if (innerWidth < 900) { if (mode === 'plan') $('#panel').classList.remove('min'); else $('#ed').classList.add('wadd'); } renderPanel(); }
+  function setTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderPanel(); }
   function updDot() { $('#selDot').hidden = !selItem; }
   function sw(act, list, cur, custom = true) {
     const c = (cur || '').toLowerCase(), nm = (list.find(l => l[1].toLowerCase() === c) || [cur])[0];
@@ -976,7 +981,12 @@
   }
   function renderSel() {
     const b = $('#selbar'), it = selIt();
-    if (!it) { b.hidden = true; return; }
+    if (!it) {
+      const r = roomBar && selRoom && plan.rooms.find(r => r.id === selRoom);
+      if (!r) { b.hidden = true; return; }
+      b.innerHTML = `<span class="nm">${esc(r.n)}${selWall ? ' · duvar' : ''}</span><button class="w" data-a="paint">${I.wall}${selWall ? 'Duvarı boya' : 'Boya / zemin / ışık'}</button><button data-a="desel" aria-label="Kapat">${I.ok}</button>`;
+      b.hidden = false; return;
+    }
     const d = YV.byId[it.id], w = mode === 'walk';
     b.innerHTML = `<span class="nm">${esc(d.n)}</span><button data-a="rot" data-v="-45" aria-label="Sola çevir">${I.rotL}</button><button data-a="rot" data-v="45" aria-label="Sağa çevir">${I.rotR}</button>${w ? `<button data-a="dist" data-v="-1" aria-label="Yaklaştır" title="Yaklaştır">${I.near}</button><button data-a="dist" data-v="1" aria-label="Uzaklaştır" title="Uzaklaştır">${I.far}</button>` : `<button data-a="dup" aria-label="Kopyala">${I.dup}</button>`}<button data-a="opt" aria-label="Ayarlar">${I.gear}</button><button class="del" data-a="del" aria-label="Sil">${I.del}</button>${w ? `<button data-a="desel" aria-label="Bitti" title="Bitti">${I.ok}</button>` : ''}`;
     b.hidden = false;
@@ -990,9 +1000,10 @@
       case 'rot': rotSel(+v * PI / 180); return;
       case 'dup': dupSel(); return;
       case 'del': delSel(); return;
-      case 'opt': setTab('sec'); return;
+      case 'opt': openMenu('sec'); return;
+      case 'paint': openMenu('oda'); return;
       case 'dist': distSel(+v); return;
-      case 'desel': select(null); return;
+      case 'desel': selItem = null; roomBar = false; selWall = null; attachHelper(); highlight(); renderSel(); updDot(); return;
       case 'snap': { const it = selIt(); if (it) { snapWall(it, it.x, it.z); syncItem(it); commit(); } return; }
       case 'ic': { const it = selIt(); if (!it) return; it.c = it.c || []; it.c[+P2] = v; rebuildItem(it.uid); commit(); renderPanel(); return; }
       case 'room': selRoom = v || null; selWall = null; selItem = null; attachHelper(); highlight(); renderSel(); renderPanel(); return;
@@ -1094,7 +1105,7 @@
   // ---------- Yonlendirme ----------
   function openApt(id) {
     const a = aptById[id]; if (!a) return route('');
-    $('#home').hidden = true; $('#ed').hidden = false; document.title = 'Daire ' + a.no + ' · Yuvam';
+    $('#home').hidden = true; $('#ed').hidden = false; document.documentElement.classList.add('ined'); document.title = 'Daire ' + a.no + ' · Yuvam';
     if (!init3d()) return;
     apt = a; plan = getPlan(a);
     st = get(key()) || defState(plan);
@@ -1113,7 +1124,7 @@
   function route() {
     const h = location.hash.slice(1);
     if (aptById[h]) openApt(h);
-    else { if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) { } if (st) put(key(), st); apt = null; $('#ed').hidden = true; $('#home').hidden = false; document.title = 'Yuvam'; renderHome(); }
+    else { if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) { } if (st) put(key(), st); apt = null; $('#ed').hidden = true; $('#home').hidden = false; document.documentElement.classList.remove('ined'); closeMenu(); document.title = 'Yuvam'; renderHome(); }
   }
 
   // ---------- Olaylar ----------
@@ -1123,8 +1134,22 @@
   $('#bUndo').onclick = () => undo(-1); $('#bRedo').onclick = () => undo(1);
   $('#bCut').onclick = () => { st.cut = !st.cut; $('#bCut').classList.toggle('on', !st.cut); buildStatic(); commit(); };
   $('#bDay').onclick = () => act('day', st.day ? '0' : '1');
-  $('#grip').onclick = () => { if (mode === 'walk') $('#ed').classList.remove('wadd'); else $('#panel').classList.toggle('min'); };
-  $('#bAdd').onclick = () => { if ($('#ed').classList.contains('wadd')) { $('#ed').classList.remove('wadd'); return; } tab = 'esya'; setTab('esya'); };
+  $('#grip').onclick = closeMenu;
+  $('#bAdd').onclick = () => openMenu('esya');
+  $('#bMenu').onclick = () => { if ($('#ed').classList.contains('mopen')) closeMenu(); else openMenu(); };
+  // tam ekran
+  const fsRoot = document.documentElement, fsReq = fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen, fsCur = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (!fsReq || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('#bFull').hidden = true;
+  $('#bFull').onclick = () => {
+    try {
+      if (fsCur()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else { const p = fsReq.call(fsRoot, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => toast('Tam ekran açılamadı')); }
+    } catch (er) { toast('Bu tarayıcı tam ekranı desteklemiyor'); }
+  };
+  const fsSync = () => $('#bFull').classList.toggle('on', !!fsCur());
+  document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+  let rotTip = false;
+  addEventListener('orientationchange', () => setTimeout(() => { if (!rotTip && !$('#ed').hidden && !fsCur() && !$('#bFull').hidden && innerWidth > innerHeight) { rotTip = true; toast('Tam ekran için üstteki ⤢ düğmesine bas'); } }, 400));
   $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); };
   const pb = $('#pbody');
   let noClick = false;
@@ -1155,7 +1180,8 @@
     if (!cdrag || e.pointerId !== cdrag.pid) return; cdrag.x = e.clientX; cdrag.y = e.clientY;
     if (!cdrag.on) {
       const dist = Math.hypot(e.clientX - cdrag.sx, e.clientY - cdrag.sy);
-      if (cdrag.mouse && dist > 8) startCDrag(); else if (!cdrag.mouse && dist > 12) { clearTimeout(cdrag.t); cdrag = null; }
+      const dx = Math.abs(e.clientX - cdrag.sx), dy = Math.abs(e.clientY - cdrag.sy);
+      if (cdrag.mouse ? dist > 8 : (dx > 14 && dx > dy * 1.3)) startCDrag(); else if (!cdrag.mouse && dist > 12) { clearTimeout(cdrag.t); cdrag = null; }
       return;
     }
     moveCDrag(e.clientX, e.clientY);

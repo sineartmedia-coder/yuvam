@@ -2,7 +2,12 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <title>Yuvam</title>
 <meta name="claude:search" content="Tarayıcıda çalışan 3D ev tasarım uygulaması. Bir apartmandaki 1+1, 2+1 ve 3+1 dairelerden birini seçip duvar boyası, zemin, kapı ve aydınlatmayı değiştirir, yüzlerce mobilyayı yerleştirir ve FPS oyunu gibi evin içinde yürürsünüz. Kuşbakışı planlayıcı ve iç mimari, dekorasyon simülatörü gibi düşünülebilir.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -151,28 +156,42 @@ input[type=range]{width:100%;accent-color:var(--coral);height:30px}
 .dlg textarea{width:100%;min-height:120px;border-radius:10px;border:1px solid var(--line);background:var(--sand);padding:10px;font:13px/1.4 ui-monospace,monospace;color:var(--ink)}
 .dlg .row{margin-top:14px;justify-content:flex-end}
 
-@media(max-width:899px){
+.mob{display:none}
+.fab{display:none}
+html.ined,html.ined body{overflow:hidden;overscroll-behavior:none}
+#ed{touch-action:none;-webkit-user-select:none;user-select:none}
+#pbody{touch-action:pan-y}
+#pbody input,#pbody textarea,#pbody select{-webkit-user-select:text;user-select:text}
+@media(max-width:899px),(max-height:520px){
   #ed{display:block}
   #view{position:absolute;inset:0}
-  #panel{position:absolute;left:0;right:0;bottom:0;width:auto;height:48vh;border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);transition:height .25s;z-index:5}
-  #panel.min{height:118px}
-  #panel.min #pbody{overflow:hidden}
-  .grip{display:block;height:22px;border:0;background:none;width:100%;position:relative;flex:none}
-  .grip::after{content:"";position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--mute);opacity:.5}
-  .tabs{padding:0 8px 8px;background:var(--sand)}
-  #joy{bottom:30px}
-  .walk #panel{display:none}
-  .walk.wadd #panel{display:flex;height:52vh}
-  .walk.wadd #joy,.walk.wadd #hint,.walk.wadd .fab{display:none}
-  .walk #selbar{bottom:186px!important}
-  .walk.wadd #selbar{bottom:calc(52vh + 10px)!important}
+  #panel{position:absolute;top:0;right:0;bottom:0;width:min(300px,78vw);border-left:1px solid var(--line);border-radius:18px 0 0 18px;box-shadow:-10px 0 30px rgba(0,0,0,.35);transform:translateX(105%);visibility:hidden;transition:transform .22s ease,visibility .22s;z-index:8;padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right)}
+  .mopen #panel{transform:none;visibility:visible}
+  .grip{display:flex;align-items:center;justify-content:flex-end;gap:4px;height:42px;padding:0 12px;border:0;background:var(--card);color:var(--ink);font:700 14px/1 inherit;flex:none}
+  .grip svg{width:18px;height:18px}
+  .mob{display:inline-flex}
+  .fab{display:flex}
+  .mopen .fab{display:none}
+  #joy{bottom:24px}
+  #selbar{top:112px;bottom:auto}
+  #toast{top:172px;max-width:calc(100% - 40px);text-align:center}
+  .mopen #selbar{display:none}
   .walk #selbar .nm{display:none}
   .walk #selbar button{width:42px}
-  #selbar{top:auto;bottom:calc(48vh + 10px)}
-  #panel.min~#selbar{bottom:128px}
+  #selbar button.w{width:auto;padding:0 12px;gap:6px;font-weight:700;font-size:14px}
   .hide-s{display:none!important}
   .ttl{max-width:150px}
   .ttl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .top{flex-wrap:nowrap;padding:8px max(8px,env(safe-area-inset-left))}
+  .tb{height:40px;min-width:40px}
+  .ttl{height:40px;max-width:200px}
+  #selbar{top:58px}
+  #hint{top:58px!important;bottom:auto!important;max-width:60%!important}
+  #toast{top:114px}
+  #joy{width:116px;height:116px;left:max(18px,env(safe-area-inset-left));bottom:16px}
+  .fab{bottom:16px;right:max(16px,env(safe-area-inset-right));height:46px}
 }
 @media(max-width:720px){
   .hin{grid-template-columns:minmax(0,1fr)}
@@ -181,7 +200,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:30px}
   .apt{grid-template-columns:110px minmax(0,1fr)}
   #hint{max-width:calc(100% - 40px);bottom:auto;top:118px}
 }
-@media(min-width:900px){#selbar{left:calc((100% - 380px)/2)}}
+@media(min-width:900px) and (min-height:521px){#selbar{left:calc((100% - 380px)/2)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -218,15 +237,17 @@ input[type=range]{width:100%;accent-color:var(--coral);height:30px}
       <button class="tb" id="bRedo" aria-label="Yinele"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
       <button class="tb" id="bCut" aria-label="Duvar yüksekliği" title="Duvarları kes / tam göster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10l8-6 8 6v10z"/><path d="M4 14h16" stroke-dasharray="3 2"/></svg></button>
       <button class="tb" id="bDay" aria-label="Gündüz / gece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button class="tb" id="bFull" aria-label="Tam ekran" title="Tam ekran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="tb mob" id="bMenu" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="hide-s">Menü</span></button>
     </div>
     <div id="toast"></div>
     <div id="joy" hidden><div id="knob"></div></div>
     <div id="cross" hidden></div>
     <div id="hint" hidden></div>
-    <button id="bAdd" class="fab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Eşya ekle</button>
+    <button id="bAdd" class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Eşya ekle</button>
   </div>
   <aside id="panel">
-    <button class="grip" id="grip" aria-label="Paneli aç / kapat"></button>
+    <button class="grip" id="grip" aria-label="Menüyü kapat">Kapat<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
     <nav class="tabs" id="tabs">
       <button data-t="esya" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/><path d="M3 12h18v5H3zM5 17v2M19 17v2"/></svg>Eşyalar</button>
       <button data-t="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l7 17 2-7 7-2z"/></svg><span>Seçili<i class="dot" id="selDot" hidden></i></span></button>
