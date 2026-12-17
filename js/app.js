@@ -2,6 +2,12 @@
 {
   const PI = Math.PI, H = 2.7, T = .07, TX = .12, DH = 2.1, EYE = 1.62, CUT = 1.15;
   const $ = s => document.querySelector(s);
+  // Onbellekte eski sayfa kalmissa (yeni kod + eski sayfa) bir kez tazele
+  if (!$('#bMenu') || !$('#bFull') || !$('#bAdd')) {
+    try { if (!sessionStorage.getItem('yv-rl')) { sessionStorage.setItem('yv-rl', '1'); location.replace(location.pathname + '?r=' + Date.now() + location.hash); } } catch (e) { }
+    throw new Error('Yuvam: sayfa eski, tazeleniyor');
+  }
+  try { sessionStorage.removeItem('yv-rl'); } catch (e) { }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const r2 = v => Math.round(v * 100) / 100;
