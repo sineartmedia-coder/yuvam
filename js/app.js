@@ -45,7 +45,7 @@
     const P = PLANS[a.p];
     const rooms = P.r.map(r => ({ id: r[0], n: r[1], t: r[2], x: r[3], z: r[4], w: r[5], d: r[6], g: r[7] || null }));
     const cols = (P.c || []).map(c => ({ x: c[0], z: c[1], w: c[2], d: c[3] }));
-    const stairs = (P.s || []).map(s => ({ x: s[0], z: s[1], w: s[2], d: s[3], dir: s[4] || 'N' })), sdown = (P.sd || []).map(s => ({ x: s[0], z: s[1], w: s[2], d: s[3], dir: s[4] || 'N' }));
+    const stairs = (P.s || []).map(s => ({ x: s[0], z: s[1], w: s[2], d: s[3], dir: s[4] || 'N', sp: s[5] === 'spiral' })), sdown = (P.sd || []).map(s => ({ x: s[0], z: s[1], w: s[2], d: s[3], dir: s[4] || 'N' }));
     const doors = P.d.map(d => ({ x: d[0], z: d[1], ax: d[2], w: d[3], k: d[4] || 'in' }));
     let open = P.o.map(o => o.slice());
     if (a.m) {
@@ -54,7 +54,7 @@
       open = open.map(o => [f(o[0]), o[1], f(o[2]), o[3]]);
     }
     const b = { x0: Math.min(...rooms.map(r => r.x)), z0: Math.min(...rooms.map(r => r.z)), x1: Math.max(...rooms.map(r => r.x + r.w)), z1: Math.max(...rooms.map(r => r.z + r.d)) };
-    const area = rooms.filter(r => r.t !== 'balkon' && r.t !== 'bahce').reduce((s, r) => s + r.w * r.d, 0);
+    const area = rooms.filter(r => !['balkon', 'bahce', 'teras'].includes(r.t)).reduce((s, r) => s + r.w * r.d, 0);
     let win = null;
     if (P.w) win = P.w.map(w => {
       const x = w[0], z = w[1], ax = w[2], ww = w[3];
@@ -106,10 +106,10 @@
       if (t > e.a + .01 && s < e.b - .01) e.fe.push({ k: 'win', s, t, sill: w.sill, top: 2.25 });
     }
     if (!plan.win) for (const e of E) {
-      const wt = { salon: 2.2, yatak: 1.6, mutfak: 1.3, banyo: .7 }[e.r.t]; if (!wt) continue;
+      const wt = { salon: 2.2, yatak: 1.6, mutfak: 1.3, banyo: .7, calisma: 1.6, cocuk: 1.6, yemek: 2.0, camasir: .7, wc: .6 }[e.r.t]; if (!wt) continue;
       for (const [s, t] of e.ext) {
         const L = t - s; if (L < 1.2 || e.fe.some(f => f.t > s && f.s < t)) continue;
-        const sill = e.r.t === 'banyo' ? 1.5 : e.r.t === 'mutfak' ? 1.1 : .85;
+        const sill = e.r.t === 'banyo' || e.r.t === 'wc' || e.r.t === 'camasir' ? 1.5 : e.r.t === 'mutfak' ? 1.1 : .85;
         const mids = e.r.t === 'salon' && L > 4.6 ? [s + L / 4, s + 3 * L / 4] : [(s + t) / 2], ww = Math.min(wt, L / mids.length - .6);
         for (const m of mids) e.fe.push({ k: 'win', s: m - ww / 2, t: m + ww / 2, sill, top: 2.25 });
       }
@@ -131,7 +131,13 @@
   }
 
   // ---------- Renkler, zeminler, kaplamalar ----------
-  const PAINTS = [['Kar beyazı', '#f7f6f2'], ['Kırık beyaz', '#efe9df'], ['Fildişi', '#f1e7d0'], ['Vanilya', '#f3e3b9'], ['Kum beji', '#ddcdb2'], ['Latte', '#c7ad8e'], ['Sütlü kahve', '#a7876a'], ['Taş grisi', '#c9c6bf'], ['Gümüş gri', '#b5b8bb'], ['Kurşun gri', '#7b7f84'], ['Antrasit', '#43474d'], ['Gece mavisi', '#26324a'], ['Petrol mavisi', '#1f5560'], ['Buz mavisi', '#cfe0e8'], ['Gökyüzü', '#a9c8dc'], ['Nane', '#cfe6d8'], ['Adaçayı', '#a9b8a0'], ['Zeytin', '#77784f'], ['Orman yeşili', '#2f4f3e'], ['Toz pembe', '#e8c4bd'], ['Gül kurusu', '#c08d86'], ['Lavanta', '#cfc4dc'], ['Şeftali', '#f1c5a6'], ['Limon', '#efe08a'], ['Hardal', '#d0a33c'], ['Terrakota', '#c0673f'], ['Kiremit', '#9c4a33'], ['Bordo', '#6e2633']];
+  const PAINTS = [['Kar beyazı', '#f7f6f2'], ['Kırık beyaz', '#efe9df'], ['Fildişi', '#f1e7d0'], ['Vanilya', '#f3e3b9'], ['Kum beji', '#ddcdb2'], ['Latte', '#c7ad8e'], ['Sütlü kahve', '#a7876a'], ['Taş grisi', '#c9c6bf'], ['Gümüş gri', '#b5b8bb'], ['Kurşun gri', '#7b7f84'], ['Antrasit', '#43474d'], ['Gece mavisi', '#26324a'], ['Petrol mavisi', '#1f5560'], ['Buz mavisi', '#cfe0e8'], ['Gökyüzü', '#a9c8dc'], ['Nane', '#cfe6d8'], ['Adaçayı', '#a9b8a0'], ['Zeytin', '#77784f'], ['Orman yeşili', '#2f4f3e'], ['Toz pembe', '#e8c4bd'], ['Gül kurusu', '#c08d86'], ['Lavanta', '#cfc4dc'], ['Şeftali', '#f1c5a6'], ['Limon', '#efe08a'], ['Hardal', '#d0a33c'], ['Terrakota', '#c0673f'], ['Kiremit', '#9c4a33'], ['Bordo', '#6e2633'],
+    ['İnci beyazı', '#f4f1ea'], ['Pamuk', '#faf7f0'], ['Krem', '#f3ead6'], ['Bisküvi', '#e6d3b3'], ['Kum taşı', '#d4bf9c'], ['Camel', '#b88b5e'], ['Kakao', '#7a5a45'], ['Çikolata', '#4e3629'],
+    ['Greige', '#cfc7b8'], ['Mantar', '#a89c8c'], ['Beton gri', '#9a9893'], ['Füme', '#5c5f63'], ['Kömür', '#2e3033'], ['Siyah', '#1e1f21'],
+    ['Pudra mavisi', '#c4d3e0'], ['Bebek mavisi', '#bcd7ea'], ['Çelik mavisi', '#7f97ad'], ['İndigo', '#3a4a7a'], ['Lacivert', '#1f2a44'], ['Turkuaz', '#4fa3a5'], ['Okyanus', '#2f7a8a'],
+    ['Mint yeşili', '#bfe3cf'], ['Fıstık yeşili', '#c9d8a0'], ['Çağla', '#a8c08a'], ['Küf yeşili', '#7f8c6a'], ['Zümrüt', '#2f6b57'], ['Avokado', '#5d6b3a'],
+    ['Pembe şeker', '#f3cfd6'], ['Somon', '#e8a593'], ['Mercan', '#e07a62'], ['Vişne', '#8a2e3b'], ['Erik', '#5e3a4e'], ['Leylak', '#b9a3c9'], ['Mor', '#6a4f86'],
+    ['Kayısı', '#f0b27a'], ['Bal', '#e2b05a'], ['Safran', '#e0a030'], ['Tarçın', '#a35d3a'], ['Kum sarısı', '#ecd9a0']];
   const sh = (hex, f) => { const n = parseInt(hex.slice(1), 16); const c = v => Math.max(0, Math.min(255, v * f | 0)); return `rgb(${c((n >> 16) & 255)},${c((n >> 8) & 255)},${c(n & 255)})`; };
   function planks(x, W, base, rows, R, gap = 'rgba(0,0,0,.28)') {
     const ph = W / rows;
@@ -185,7 +191,41 @@
     ['beton', 'Parlak beton', 2, .35, (x, W, R) => { noise(x, W, '#a19d97', R, 4000, .05); }],
     ['deck', 'Ahşap deck', 1, .7, (x, W, R) => planks(x, W, '#9b6a45', 6, R, 'rgba(0,0,0,.55)')],
     ['cim', 'Çim', 1.5, .95, (x, W, R) => { noise(x, W, '#5d8c3c', R, 16000, .2); }],
-    ['tasYol', 'Taş döşeme', 1.2, .8, (x, W, R) => tiles(x, W, 3, '#b9b2a6', '#8f897f', R, .05)]
+    ['tasYol', 'Taş döşeme', 1.2, .8, (x, W, R) => tiles(x, W, 3, '#b9b2a6', '#8f897f', R, .05)],
+    ['parkeBeyaz', 'Beyaz yağlı meşe', 1, .6, (x, W, R) => planks(x, W, '#e6d8c2', 5, R, 'rgba(0,0,0,.18)')],
+    ['parkeGri', 'Gri meşe parke', 1, .6, (x, W, R) => planks(x, W, '#a59d92', 5, R)],
+    ['parkeBal', 'Bal rengi parke', 1, .55, (x, W, R) => planks(x, W, '#c98f4f', 5, R)],
+    ['parkeTik', 'Tik (teak) parke', 1, .5, (x, W, R) => planks(x, W, '#9a6a3f', 5, R)],
+    ['parkeVenge', 'Venge parke', 1, .5, (x, W, R) => planks(x, W, '#4a3426', 5, R)],
+    ['parkeGenis', 'Geniş tahta (rustik)', 1.6, .65, (x, W, R) => planks(x, W, '#b8895a', 4, R, 'rgba(0,0,0,.4)')],
+    ['sevron', 'Chevron (balık kılçığı) parke', .8, .55, (x, W, R) => { x.fillStyle = '#6b4a33'; x.fillRect(0, 0, W, W); const n = 4, cw = W / n, rh = W / 8; for (let k = 0; k < n; k++) for (let r = -1; r < 10; r++) { const x0 = k * cw, y0 = r * rh, d = k % 2 ? 1 : -1; x.fillStyle = sh('#c49a6c', .85 + R() * .3); x.beginPath(); x.moveTo(x0, y0 + (d > 0 ? 0 : cw / 2)); x.lineTo(x0 + cw, y0 + (d > 0 ? cw / 2 : 0)); x.lineTo(x0 + cw, y0 + (d > 0 ? cw / 2 : 0) + rh - 2); x.lineTo(x0, y0 + (d > 0 ? 0 : cw / 2) + rh - 2); x.fill(); } }],
+    ['vinil', 'Ahşap görünümlü vinil (SPC)', 1.2, .45, (x, W, R) => planks(x, W, '#bfa585', 4, R, 'rgba(0,0,0,.15)')],
+    ['laminatBeyaz', 'Beyaz laminat', 1, .45, (x, W, R) => planks(x, W, '#e9e4dc', 5, R, 'rgba(0,0,0,.12)')],
+    ['laminatAntrasit', 'Antrasit laminat', 1, .45, (x, W, R) => planks(x, W, '#5b5853', 5, R)],
+    ['serAhsap', 'Ahşap görünümlü seramik', 1.2, .3, (x, W, R) => planks(x, W, '#a7825d', 4, R, 'rgba(0,0,0,.35)')],
+    ['serAntrasit', 'Antrasit seramik 60×60', 1.2, .25, (x, W, R) => tiles(x, W, 2, '#4a4b4d', '#2e2f31', R, .04)],
+    ['serBuyuk', 'Büyük ebat seramik 120×120', 2.4, .15, (x, W, R) => { tiles(x, W, 2, '#e6e3dc', '#cbc6bd', R, .01); veins(x, W, R, 'rgba(0,0,0,.05)'); }],
+    ['serKucuk', 'Küçük kare seramik 20×20', .8, .25, (x, W, R) => tiles(x, W, 4, '#f2f0ec', '#c9c4bb', R, .02)],
+    ['altigenZemin', 'Altıgen seramik', .6, .25, (x, W, R) => { x.fillStyle = '#9b958c'; x.fillRect(0, 0, W, W); const r = W / 8, h = r * Math.sqrt(3) / 2; for (let i = -1; i < 7; i++) for (let j = -1; j < 10; j++) { const cx = i * r * 1.5, cy = j * h * 2 + (i % 2 ? h : 0); x.fillStyle = sh(R() > .7 ? '#3e3f42' : '#ecebe7', .95 + R() * .05); x.beginPath(); for (let k = 0; k < 6; k++) x.lineTo(cx + (r - 3) * Math.cos(k * PI / 3), cy + (r - 3) * Math.sin(k * PI / 3)); x.fill(); } }],
+    ['cimentoKaro', 'Çimento karo (desenli)', .8, .4, (x, W) => { const s = W / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const a = i * s, b = j * s; x.fillStyle = '#ece6d8'; x.fillRect(a, b, s, s); x.fillStyle = '#3f4a5c'; x.beginPath(); x.moveTo(a + s / 2, b); x.lineTo(a + s, b + s / 2); x.lineTo(a + s / 2, b + s); x.lineTo(a, b + s / 2); x.fill(); x.fillStyle = '#ece6d8'; x.beginPath(); x.arc(a + s / 2, b + s / 2, s * .28, 0, 7); x.fill(); x.fillStyle = '#c9a46a'; for (const [u, v] of [[a, b], [a + s, b], [a, b + s], [a + s, b + s]]) { x.beginPath(); x.arc(u, v, s * .14, 0, 7); x.fill(); } x.strokeStyle = 'rgba(0,0,0,.2)'; x.strokeRect(a, b, s, s); } }],
+    ['terrazzo', 'Terrazzo', 1.2, .3, (x, W, R) => { x.fillStyle = '#ebe7df'; x.fillRect(0, 0, W, W); for (let i = 0; i < 700; i++) { x.fillStyle = ['#8f8a82', '#c9b9a0', '#5b5853', '#b8653f', '#d9d4cc', '#2f3b5c'][(R() * 6) | 0]; x.beginPath(); const u = R() * W, v = R() * W, r = 2 + R() * 7; x.moveTo(u + r, v); for (let k = 1; k < 5; k++) x.lineTo(u + Math.cos(k * 1.3 + R()) * r, v + Math.sin(k * 1.3 + R()) * r); x.fill(); } }],
+    ['traverten', 'Traverten', 1.2, .5, (x, W, R) => { tiles(x, W, 2, '#d8c7a8', '#c4b190', R, .03); x.strokeStyle = 'rgba(120,95,60,.16)'; for (let i = 0; i < 40; i++) { x.lineWidth = 1 + R() * 2; const y = R() * W; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y + (R() - .5) * 8); x.stroke(); } }],
+    ['kayrak', 'Kayrak taşı (arduvaz)', 1.2, .6, (x, W, R) => { tiles(x, W, 3, '#4c5054', '#2d3033', R, .1); for (let i = 0; i < 1500; i++) { x.fillStyle = 'rgba(255,255,255,.04)'; x.fillRect(R() * W, R() * W, 2 + R() * 8, 1); } }],
+    ['mermerGri', 'Gri mermer', 1.2, .12, (x, W, R) => { tiles(x, W, 2, '#b8b6b2', '#a09e9a', R, .02); veins(x, W, R, 'rgba(255,255,255,.3)'); }],
+    ['mermerBej', 'Bej mermer (krem marfil)', 1.2, .12, (x, W, R) => { tiles(x, W, 2, '#e8dcc6', '#d3c6ad', R, .02); veins(x, W, R, 'rgba(150,120,80,.18)'); }],
+    ['epoksi', 'Epoksi (parlak beyaz)', 2, .08, (x, W, R) => noise(x, W, '#ecebe8', R, 1500, .03)],
+    ['mantar', 'Mantar (cork)', .8, .9, (x, W, R) => { noise(x, W, '#b78f5f', R, 14000, .14); }],
+    ['haliBej', 'Bej halıfleks', 1, 1, (x, W, R) => noise(x, W, '#c9b9a0', R, 9000, .08)],
+    ['haliAntrasit', 'Antrasit halıfleks', 1, 1, (x, W, R) => noise(x, W, '#4a4d52', R, 9000, .08)],
+    ['haliMavi', 'Mavi halıfleks (çocuk)', 1, 1, (x, W, R) => noise(x, W, '#6f8fb3', R, 9000, .08)],
+    ['kaucuk', 'Kauçuk oyun zemini', .6, .9, (x, W, R) => { const s = W / 2; [['#c0392b', 0, 0], ['#2f7ab8', s, 0], ['#f1c40f', 0, s], ['#27ae60', s, s]].forEach(([c, a, b]) => { x.fillStyle = c; x.fillRect(a, b, s, s); }); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(s - 1, 0, 2, W); x.fillRect(0, s - 1, W, 2); }],
+    ['deckGri', 'Kompozit deck (gri)', 1, .7, (x, W, R) => planks(x, W, '#7d7a75', 6, R, 'rgba(0,0,0,.55)')],
+    ['kilitTas', 'Kilit taşı (parke taşı)', .8, .9, (x, W, R) => { x.fillStyle = '#6f6a63'; x.fillRect(0, 0, W, W); const h = W / 8, w = W / 4; for (let j = 0; j < 8; j++) for (let i = -1; i < 5; i++) { const ox = i * w + (j % 2 ? w / 2 : 0); x.fillStyle = sh('#a39b90', .85 + R() * .25); x.fillRect(ox + 3, j * h + 3, w - 6, h - 6); } }],
+    ['tuglaZemin', 'Tuğla döşeme', .9, .9, (x, W, R) => { x.fillStyle = '#9a9086'; x.fillRect(0, 0, W, W); const h = W / 8, w = W / 4; for (let j = 0; j < 8; j++) for (let i = -1; i < 5; i++) { const ox = i * w + (j % 2 ? w / 2 : 0); x.fillStyle = sh('#a4553a', .8 + R() * .3); x.fillRect(ox + 3, j * h + 3, w - 6, h - 6); } }],
+    ['cakil', 'Çakıl taşı', .8, 1, (x, W, R) => { x.fillStyle = '#8a8378'; x.fillRect(0, 0, W, W); for (let i = 0; i < 2600; i++) { x.fillStyle = sh(['#cfc7b8', '#a39b90', '#e2dccf', '#8f877b'][(R() * 4) | 0], .9 + R() * .2); x.beginPath(); x.ellipse(R() * W, R() * W, 3 + R() * 6, 2 + R() * 5, R() * 3, 0, 7); x.fill(); } }],
+    ['kayrakBahce', 'Doğal taş (kayrak döşeme)', 1.6, .85, (x, W, R) => { x.fillStyle = '#6b665e'; x.fillRect(0, 0, W, W); for (let i = 0; i < 26; i++) { const u = R() * W, v = R() * W, r = 40 + R() * 50; x.fillStyle = sh(['#a59d90', '#b8ad9a', '#8e877b', '#c2b8a5'][i % 4], .9 + R() * .15); x.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * PI * 2; x.lineTo(u + Math.cos(a) * r * (.7 + R() * .4), v + Math.sin(a) * r * (.7 + R() * .4)); } x.fill(); } }],
+    ['toprak', 'Toprak', 1.2, 1, (x, W, R) => noise(x, W, '#6b5038', R, 14000, .12)],
+    ['kum', 'Kum', 1.2, 1, (x, W, R) => noise(x, W, '#d9c79f', R, 14000, .07)],
   ];
   const FLOOR = Object.fromEntries(FLOORS.map(f => [f[0], f]));
   const FINS = [
@@ -197,7 +237,38 @@
     ['cizgili', 'Çizgili duvar kağıdı', .8, (x, W) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#e2e2e2' : '#ffffff'; x.fillRect(i * W / 8, 0, W / 8, W); } }],
     ['desen', 'Desenli duvar kağıdı', .5, (x, W) => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.fillStyle = '#d6d6d6'; for (const [u, v] of [[W / 4, W / 4], [W * .75, W * .75]]) { x.beginPath(); x.moveTo(u, v - 40); x.quadraticCurveTo(u + 34, v, u, v + 40); x.quadraticCurveTo(u - 34, v, u, v - 40); x.fill(); x.beginPath(); x.arc(u, v - 52, 6, 0, 7); x.arc(u, v + 52, 6, 0, 7); x.fill(); } }],
     ['beton', 'Brüt beton', 2, (x, W, R) => { noise(x, W, '#e6e6e6', R, 6000, .07); x.fillStyle = 'rgba(0,0,0,.18)'; for (const [u, v] of [[W / 6, W / 4], [W * .66, W / 4], [W / 6, W * .75], [W * .66, W * .75]]) { x.beginPath(); x.arc(u, v, 5, 0, 7); x.fill(); } x.fillRect(0, W / 2, W, 2); }],
-    ['tas', 'Taş kaplama', 1.2, (x, W, R) => { x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, W, W); let y = 0; while (y < W) { const h = 30 + R() * 40; let xx = -R() * 60; while (xx < W) { const w = 50 + R() * 110; x.fillStyle = sh('#ffffff', .7 + R() * .28); x.fillRect(xx + 3, y + 3, w - 6, h - 6); xx += w; } y += h; } }]
+    ['tas', 'Taş kaplama', 1.2, (x, W, R) => { x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, W, W); let y = 0; while (y < W) { const h = 30 + R() * 40; let xx = -R() * 60; while (xx < W) { const w = 50 + R() * 110; x.fillStyle = sh('#ffffff', .7 + R() * .28); x.fillRect(xx + 3, y + 3, w - 6, h - 6); xx += w; } y += h; } }],
+    ['dalga3d', '3D dalga panel', .6, (x, W) => { for (let i = 0; i < W; i++) { const v = .78 + .22 * Math.sin(i / W * PI * 8); x.fillStyle = sh('#ffffff', v); x.fillRect(i, 0, 1, W); } }, 0, .8],
+    ['karo3d', '3D kare panel', .5, (x, W) => { const s = W / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const a = i * s, b = j * s, g = x.createLinearGradient(a, b, a + s, b + s); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#bdbdbd'); x.fillStyle = g; x.fillRect(a, b, s, s); x.fillStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.moveTo(a + s, b); x.lineTo(a + s, b + s); x.lineTo(a, b + s); x.lineTo(a + s * .1, b + s * .9); x.lineTo(a + s * .9, b + s * .9); x.lineTo(a + s * .9, b + s * .1); x.fill(); } }, 0, .8],
+    ['ucgen3d', '3D üçgen panel', .5, (x, W) => { const s = W / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const a = i * s, b = j * s; [[0, .98], [1, .78], [2, .88], [3, .7]].forEach(([k, v]) => { x.fillStyle = sh('#ffffff', v); x.beginPath(); x.moveTo(a + s / 2, b + s / 2); const P = [[a, b], [a + s, b], [a + s, b + s], [a, b + s]]; x.lineTo(...P[k]); x.lineTo(...P[(k + 1) % 4]); x.fill(); }); } }, 0, .8],
+    ['lata', 'Ahşap çıta panel (akustik)', .5, (x, W, R) => { x.fillStyle = '#1b1b1b'; x.fillRect(0, 0, W, W); const n = 12; for (let i = 0; i < n; i++) { const g = x.createLinearGradient(i * W / n, 0, (i + 1) * W / n, 0); const c = sh('#b07a4a', .9 + R() * .2); g.addColorStop(0, c); g.addColorStop(.5, sh('#c18b5a', 1)); g.addColorStop(1, c); x.fillStyle = g; x.fillRect(i * W / n + 4, 0, W / n - 8, W); } }, 1, .7],
+    ['lataBeyaz', 'Boyalı çıta panel', .5, (x, W) => { x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, W, W); const n = 12; for (let i = 0; i < n; i++) { x.fillStyle = '#ffffff'; x.fillRect(i * W / n + 4, 0, W / n - 8, W); x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(i * W / n + W / n - 10, 0, 6, W); } }, 0, .8],
+    ['ahsapDuvar', 'Ahşap duvar kaplaması', 1.2, (x, W, R) => { x.save(); x.translate(W, 0); x.rotate(PI / 2); planks(x, W, '#a8774a', 6, R); x.restore(); }, 1, .7],
+    ['ahsapKoyu', 'Ceviz duvar kaplaması', 1.2, (x, W, R) => { x.save(); x.translate(W, 0); x.rotate(PI / 2); planks(x, W, '#5e4030', 6, R); x.restore(); }, 1, .6],
+    ['kirmiziTugla', 'Kırmızı tuğla', 1, (x, W, R) => { x.fillStyle = '#b9b0a3'; x.fillRect(0, 0, W, W); const h = W / 15, w = W / 4.6; for (let j = 0; j < 15; j++) for (let i = -1; i < 6; i++) { const ox = i * w + (j % 2 ? w / 2 : 0); x.fillStyle = sh('#a4553a', .75 + R() * .35); x.fillRect(ox + 3, j * h + 3, w - 6, h - 6); } }, 1, .95],
+    ['eskiTugla', 'Eskitme tuğla', 1, (x, W, R) => { x.fillStyle = '#d2cbc0'; x.fillRect(0, 0, W, W); const h = W / 15, w = W / 4.6; for (let j = 0; j < 15; j++) for (let i = -1; i < 6; i++) { const ox = i * w + (j % 2 ? w / 2 : 0); x.fillStyle = sh(['#a86a4a', '#8e5a44', '#b98466', '#7a4b3a', '#c9a58a'][(R() * 5) | 0], .85 + R() * .2); x.fillRect(ox + 3, j * h + 3, w - 6, h - 6); x.fillStyle = 'rgba(255,255,255,' + (R() * .25) + ')'; x.fillRect(ox + 3, j * h + 3, w - 6, h - 6); } }, 1, .95],
+    ['kultur', 'Kültür taşı', 1.2, (x, W, R) => { x.fillStyle = '#4a4744'; x.fillRect(0, 0, W, W); let y = 0; while (y < W) { const h = 18 + R() * 22; let xx = -R() * 80; while (xx < W) { const w = 60 + R() * 120; x.fillStyle = sh(['#a39a8c', '#8a8378', '#b8ad9a', '#7d766c', '#c2b8a5'][(R() * 5) | 0], .85 + R() * .25); x.fillRect(xx + 2, y + 2, w - 4, h - 3); xx += w; } y += h; } }, 1, .95],
+    ['mermerDuvar', 'Mermer duvar', 1.6, (x, W, R) => { tiles(x, W, 2, '#f1efea', '#e0ddd6', R, .01); veins(x, W, R, 'rgba(120,115,110,.22)'); }, 1, .15],
+    ['mermerYesil', 'Yeşil mermer duvar', 1.6, (x, W, R) => { tiles(x, W, 2, '#2f5a4b', '#24463b', R, .03); veins(x, W, R, 'rgba(230,240,235,.25)'); }, 1, .15],
+    ['traverten', 'Traverten duvar', 1.4, (x, W, R) => { noise(x, W, '#d8c7a8', R, 5000, .05); x.strokeStyle = 'rgba(120,95,60,.18)'; for (let i = 0; i < 40; i++) { x.lineWidth = 1 + R() * 2; const y = R() * W; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y + (R() - .5) * 8); x.stroke(); } x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, W / 2, W, 2); x.fillRect(0, 0, W, 2); }, 1, .5],
+    ['mikroBeton', 'Mikro beton / Venedik sıva', 2, (x, W, R) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, W); for (let i = 0; i < 90; i++) { const r = 30 + R() * 90, g = x.createRadialGradient(R() * W, R() * W, 0, R() * W, R() * W, r); x.fillStyle = 'rgba(0,0,0,' + (R() * .05) + ')'; x.beginPath(); x.arc(R() * W, R() * W, r, 0, 7); x.fill(); } }, 0, .6],
+    ['keten', 'Keten dokulu duvar kağıdı', .4, (x, W, R) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, W); for (let i = 0; i < W; i += 2) { x.fillStyle = 'rgba(0,0,0,' + (R() * .06) + ')'; x.fillRect(i, 0, 1, W); x.fillStyle = 'rgba(0,0,0,' + (R() * .05) + ')'; x.fillRect(0, i, W, 1); } }],
+    ['ince', 'İnce çizgili duvar kağıdı', .5, (x, W) => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.fillStyle = '#d4d4d4'; for (let i = 0; i < 16; i++) x.fillRect(i * W / 16, 0, 3, W); }],
+    ['kareli', 'Kareli (ekose) duvar kağıdı', .5, (x, W) => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i < 4; i++) { x.fillRect(i * W / 4, 0, W / 10, W); x.fillRect(0, i * W / 4, W, W / 10); } x.fillStyle = 'rgba(0,0,0,.2)'; for (let i = 0; i < 4; i++) { x.fillRect(i * W / 4 + W / 6, 0, 3, W); x.fillRect(0, i * W / 4 + W / 6, W, 3); } }],
+    ['puanli', 'Puantiyeli duvar kağıdı', .4, (x, W) => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.fillStyle = '#cfcfcf'; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { x.beginPath(); x.arc((i + (j % 2) * .5) * W / 6 + W / 12, j * W / 6 + W / 12, 9, 0, 7); x.fill(); } }],
+    ['geometrik', 'Geometrik duvar kağıdı', .5, (x, W) => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.strokeStyle = '#bdbdbd'; x.lineWidth = 4; const s = W / 4; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { x.beginPath(); x.moveTo(i * s, j * s - s / 2); x.lineTo(i * s + s / 2, j * s); x.lineTo(i * s, j * s + s / 2); x.lineTo(i * s - s / 2, j * s); x.closePath(); x.stroke(); } }],
+    ['altigenKagit', 'Altıgen desen duvar kağıdı', .5, (x, W) => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.strokeStyle = '#c8c8c8'; x.lineWidth = 3; const r = W / 8, h = r * Math.sqrt(3); for (let i = -1; i < 6; i++) for (let j = -1; j < 6; j++) { const cx = i * r * 3 + (j % 2 ? r * 1.5 : 0), cy = j * h / 2 * 1.0; x.beginPath(); for (let k = 0; k < 6; k++) x.lineTo(cx + r * Math.cos(k * PI / 3), cy + r * Math.sin(k * PI / 3)); x.closePath(); x.stroke(); } }],
+    ['damask', 'Damask (klasik) duvar kağıdı', .6, (x, W) => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.fillStyle = '#d2d2d2'; for (const [u, v] of [[W / 4, W / 4], [W * .75, W * .75], [W * .75, -W / 4], [W / 4, W * 1.25], [-W / 4, W * .75], [W * 1.25, W / 4], [W * .75, W * 1.75], [-W / 4, -W / 4]]) { x.save(); x.translate(u, v); for (let k = 0; k < 8; k++) { x.save(); x.rotate(k * PI / 4); x.beginPath(); x.ellipse(0, -48, 13, 34, 0, 0, 7); x.fill(); x.restore(); } x.beginPath(); x.moveTo(0, -105); x.lineTo(22, -80); x.lineTo(0, -60); x.lineTo(-22, -80); x.fill(); x.beginPath(); x.moveTo(0, 105); x.lineTo(22, 80); x.lineTo(0, 60); x.lineTo(-22, 80); x.fill(); x.beginPath(); x.arc(0, 0, 16, 0, 7); x.fill(); x.restore(); } }],
+    ['cicekli', 'Çiçekli duvar kağıdı', .5, (x, W, R) => { x.fillStyle = '#fbf8f2'; x.fillRect(0, 0, W, W); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const u = (i + (j % 2) * .5) * W / 3 + 30, v = j * W / 3 + 60, c = ['#e8a0a8', '#f2c46d', '#a9c2dc'][(i + j) % 3]; x.strokeStyle = '#8aa77a'; x.lineWidth = 3; x.beginPath(); x.moveTo(u, v); x.quadraticCurveTo(u + 20, v + 40, u - 5, v + 80); x.stroke(); x.fillStyle = '#8aa77a'; x.beginPath(); x.ellipse(u + 14, v + 46, 12, 5, .6, 0, 7); x.fill(); x.fillStyle = c; for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(u + Math.cos(k * 1.256) * 13, v + Math.sin(k * 1.256) * 13, 10, 0, 7); x.fill(); } x.fillStyle = '#f6e3a1'; x.beginPath(); x.arc(u, v, 7, 0, 7); x.fill(); } }, 1],
+    ['yaprak', 'Tropik yaprak duvar kağıdı', .9, (x, W, R) => { x.fillStyle = '#f3efe6'; x.fillRect(0, 0, W, W); for (let i = 0; i < 14; i++) { const u = R() * W, v = R() * W, a = R() * PI * 2, L = 70 + R() * 70; x.save(); x.translate(u, v); x.rotate(a); x.fillStyle = ['#2f5a3a', '#3f7a4a', '#4f8a55', '#2a4a33'][i % 4]; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(L * .5, -L * .35, L, 0); x.quadraticCurveTo(L * .5, L * .35, 0, 0); x.fill(); x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, 0); x.lineTo(L, 0); x.stroke(); x.restore(); } }, 1],
+    ['yildiz', 'Çocuk odası (yıldızlı)', .5, (x, W) => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.fillStyle = '#d4d4d4'; const star = (u, v, r) => { x.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? r * .45 : r, a = k * PI / 5 - PI / 2; x.lineTo(u + Math.cos(a) * rr, v + Math.sin(a) * rr); } x.fill(); }; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) star((i + (j % 2) * .5) * W / 4 + 40, j * W / 4 + 60, 22); }],
+    ['bulut', 'Çocuk odası (bulutlu)', .8, (x, W) => { x.fillStyle = '#cfe3f2'; x.fillRect(0, 0, W, W); x.fillStyle = '#ffffff'; for (const [u, v] of [[100, 120], [360, 90], [240, 300], [440, 400], [60, 420]]) { for (const [a, b, r] of [[0, 0, 28], [30, -14, 34], [64, 0, 26], [32, 10, 30]]) { x.beginPath(); x.arc(u + a, v + b, r, 0, 7); x.fill(); } } }, 1],
+    ['altigen', 'Altıgen fayans', .5, (x, W, R) => { x.fillStyle = '#bdbdbd'; x.fillRect(0, 0, W, W); const r = W / 8, h = r * Math.sqrt(3) / 2; for (let i = -1; i < 7; i++) for (let j = -1; j < 10; j++) { const cx = i * r * 1.5 * 1, cy = j * h * 2 + (i % 2 ? h : 0); x.fillStyle = sh('#ffffff', .93 + R() * .07); x.beginPath(); for (let k = 0; k < 6; k++) x.lineTo(cx + (r - 3) * Math.cos(k * PI / 3), cy + (r - 3) * Math.sin(k * PI / 3)); x.fill(); } }, 0, .25],
+    ['zellige', 'Zellige (el yapımı fayans)', .4, (x, W, R) => { x.fillStyle = '#d8d8d8'; x.fillRect(0, 0, W, W); const n = 5, s = W / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const g = x.createRadialGradient(i * s + s * .4, j * s + s * .4, 2, i * s + s / 2, j * s + s / 2, s * .7); const v = .8 + R() * .2; g.addColorStop(0, sh('#ffffff', v + .1)); g.addColorStop(1, sh('#ffffff', v - .12)); x.fillStyle = g; x.fillRect(i * s + 2, j * s + 2, s - 4, s - 4); } }, 0, .18],
+    ['balikFayans', 'Balıksırtı fayans', .5, (x, W, R) => { x.fillStyle = '#c8c8c8'; x.fillRect(0, 0, W, W); const cw = 64, rh = 32; for (let k = 0; k < W / cw; k++) { const dir = k % 2 ? 1 : -1; for (let r = -2; r < W / rh + 2; r++) { const x0 = k * cw, y0 = r * rh; x.fillStyle = sh('#ffffff', .9 + R() * .1); x.beginPath(); x.moveTo(x0 + 2, y0 + (dir > 0 ? 0 : cw) + 2); x.lineTo(x0 + cw - 2, y0 + (dir > 0 ? cw : 0) + 2); x.lineTo(x0 + cw - 2, y0 + (dir > 0 ? cw : 0) + rh - 2); x.lineTo(x0 + 2, y0 + (dir > 0 ? 0 : cw) + rh - 2); x.fill(); } } }, 0, .25],
+    ['mozaik', 'Cam mozaik', .3, (x, W, R) => { x.fillStyle = '#e0e0e0'; x.fillRect(0, 0, W, W); const n = 16, s = W / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = sh(['#5aa3b8', '#7fc0cf', '#3d8aa3', '#a7d6df'][(R() * 4) | 0], .9 + R() * .15); x.fillRect(i * s + 1.5, j * s + 1.5, s - 3, s - 3); } }, 1, .1],
+    ['buyukFayans', 'Büyük ebat fayans 60×120', 2.4, (x, W, R) => { x.fillStyle = '#d6d6d6'; x.fillRect(0, 0, W, W); for (const [a, b] of [[0, 0], [W / 2, 0]]) { x.fillStyle = '#ffffff'; x.fillRect(a + 1.5, b + 1.5, W / 2 - 3, W - 3); } veins(x, W, R, 'rgba(0,0,0,.05)'); }, 0, .2],
+    ['kartonpiyer', 'Klasik çerçeveli (pervaz) duvar', 1.4, (x, W) => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); for (const [a, b, w, h] of [[40, 40, W - 80, W * .45], [40, W * .55, W - 80, W * .4]]) { x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 8; x.strokeRect(a, b, w, h); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 3; x.strokeRect(a + 5, b + 5, w - 10, h - 10); } }],
   ];
   const FIN = Object.fromEntries(FINS.map(f => [f[0], f]));
   const TEMPS = [['sicak', 'Sıcak beyaz', '#ffcf9a'], ['dogal', 'Doğal beyaz', '#fff0da'], ['soguk', 'Soğuk beyaz', '#e1ecff'], ['renk', 'Renkli', null]];
@@ -263,7 +334,7 @@
   }
   function wallMat(col, fin) {
     const k = 'w' + col + fin; let m = MATS.get(k); if (m) return m;
-    m = new THREE.MeshStandardMaterial({ color: col, roughness: fin === 'fayans' || fin === 'metro' ? .25 : .92, map: FIN[fin] && FIN[fin][3] ? texOf('w', fin) : null });
+    m = new THREE.MeshStandardMaterial({ color: FIN[fin] && FIN[fin][4] ? '#ffffff' : col, roughness: FIN[fin] && FIN[fin][5] != null ? FIN[fin][5] : fin === 'fayans' || fin === 'metro' ? .25 : .92, map: FIN[fin] && FIN[fin][3] ? texOf('w', fin) : null });
     m.userData.S = FIN[fin] && FIN[fin][2] || 1; MATS.set(k, m); return m;
   }
   function floorMat(id) {
@@ -296,12 +367,12 @@
   function wallOf(r, side) { const o = st.walls[r.id + ':' + side]; const rs = st.rooms[r.id]; return { col: o?.col || rs.wall, fin: o?.fin || rs.fin }; }
   function buildStatic() {
     gStatic.traverse(o => { if (o.geometry && o.userData.tmp) o.geometry.dispose(); });
-    gStatic.clear(); gLights.clear(); gLabels.clear(); COL = []; DOORS = [];
+    gStatic.clear(); gLights.clear(); gLabels.clear(); gLabels.visible = true; COL = []; DOORS = [];
     const cutH = mode === 'plan' && st.cut ? CUT : H;
-    const glass = YV.mat('glass', '#cfe6ef'), glassRail = glass, winM = YV.mat('lam', st.door.win), baseM = YV.mat('lam', st.door.base), facade = simple('#e8e1d4', { roughness: .95 });
+    const glass = YV.mat('glass', '#cfe6ef'), glassRail = glass, winM = YV.mat('lam', st.door.win), baseM = YV.mat('lam', st.door.base), facade = simple(st.facade || '#e8e1d4', { roughness: .95 });
     EDGES = edges(plan);
     for (const e of EDGES) {
-      const r = e.r, balc = r.t === 'balkon' || r.t === 'bahce', gard = r.t === 'bahce', wl = wallOf(r, e.side), wm = wallMat(wl.col, wl.fin), mats = [wm, wm, capM(), wm, wm, wm];
+      const r = e.r, balc = ['balkon', 'bahce', 'teras'].includes(r.t), gard = r.t === 'bahce', wint = r.t === 'kisbahce', wl = wallOf(r, e.side), wm = wallMat(wl.col, wl.fin), mats = [wm, wm, capM(), wm, wm, wm];
       const kk = r.id + ':' + e.side;
       for (const p of e.pieces) {
         if (p.f && p.f.k === 'open') continue;
@@ -311,6 +382,18 @@
           edgeBox(gStatic, e, s, t, 0, rh, e.c - .02, e.c + .02, wd);
           for (let u = s; u <= t + .001; u += 1.2) edgeBox(gStatic, e, Math.max(s, u - .04), Math.min(t, u + .04), 0, Math.min(1.0, cutH), e.c - .05, e.c + .05, wd);
           colRect(e, s, t, e.c - .05, e.c + .05); continue;
+        }
+        if (wint && p.ext && (!p.f || p.f.k === 'win')) { // kis bahcesi: cam duvar
+          const top = Math.min(H, cutH), kb = Math.min(.35, cutH);
+          let so = s, to = t; if (e.ax === 'x') { if (eq(so, e.a)) so -= TX; if (eq(to, e.b)) to += TX; }
+          edgeBox(gStatic, e, so, to, -.3, kb, e.c - e.n * TX, e.c + e.n * T, [facade, facade, capM(), facade, facade, facade]);
+          if (top > kb) {
+            edgeBox(gStatic, e, s, t, kb, top, e.c - .01, e.c + .01, glass);
+            const n = Math.max(1, Math.round((t - s) / 1.1));
+            for (let k = 0; k <= n; k++) { const u = s + (t - s) * k / n; edgeBox(gStatic, e, Math.max(s, u - .03), Math.min(t, u + .03), kb, top, e.c - .04, e.c + .04, winM); }
+            if (top >= H) edgeBox(gStatic, e, s, t, H - .08, H, e.c - .05, e.c + .05, winM);
+          }
+          colRect(e, s, t, e.c - .1, e.c + .1); continue;
         }
         if (balc && p.ext) { // korkuluk
           const rh = Math.min(1.0, cutH);
@@ -352,7 +435,7 @@
       const g = new THREE.PlaneGeometry(r.w, r.d); g.rotateX(-PI / 2); g.translate(r.x + r.w / 2, 0, r.z + r.d / 2); worldUV(g, fm.userData.S, true);
       const fl = new THREE.Mesh(g, fm); fl.userData = { tmp: 1, room: r.id }; gStatic.add(fl);
       const cg = new THREE.PlaneGeometry(r.w, r.d); cg.rotateX(PI / 2); cg.translate(r.x + r.w / 2, H, r.z + r.d / 2);
-      const ce = new THREE.Mesh(cg, simple(rs.ceil, { roughness: 1 })); ce.userData = { tmp: 1, ceil: 1 }; ce.visible = cutH >= H && r.t !== 'bahce'; gStatic.add(ce);
+      const ce = new THREE.Mesh(cg, simple(rs.ceil, { roughness: 1 })); ce.userData = { tmp: 1, ceil: 1 }; ce.visible = cutH >= H && r.t !== 'bahce' && r.t !== 'teras'; if (r.t === 'kisbahce') ce.material = YV.mat('glass', '#d5eef5'); gStatic.add(ce);
       if (!r.g) { fixture(r, rs, cutH < H); label(r); }
     }
     for (const c of plan.cols || []) {
@@ -363,6 +446,14 @@
     // merdivenler: yukari cikan basamaklar, ustten inen bosluk
     const stM = YV.mat('lam', '#b58a5e'), rail = YV.mat('met', '#3b3f45'), FH = H + .3;
     (plan.stairs || []).forEach((s, si) => {
+      if (s.sp) { // doner merdiven
+        const cx = s.x + s.w / 2, cz = s.z + s.d / 2, Rr = Math.min(s.w, s.d) / 2, n = 16, a0 = { N: -PI / 2, E: 0, S: PI / 2, W: PI }[s.dir] || 0;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, Math.min(FH, cutH), 12), rail); pole.position.set(cx, Math.min(FH, cutH) / 2, cz); pole.userData = { tmp: 1, stair: si, up: 1 }; gStatic.add(pole);
+        const sg = new THREE.BoxGeometry(Rr - .05, .05, Rr * 2 * PI * .85 / n * .55 + .05);
+        for (let k = 0; k < n; k++) { const y = (k + 1) * FH / n; if (y - .05 > cutH) break; const a = a0 + PI + k / n * PI * 2 * .85; const m = new THREE.Mesh(sg, stM); m.position.set(cx + Math.cos(a) * Rr / 2, y - .025, cz + Math.sin(a) * Rr / 2); m.rotation.y = -a; m.userData = { stair: si, up: 1 }; m.castShadow = true; gStatic.add(m);
+          const pst = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .9, 6), rail); pst.position.set(cx + Math.cos(a) * (Rr - .04), y + .45, cz + Math.sin(a) * (Rr - .04)); pst.userData = { tmp: 1, stair: si, up: 1 }; if (y + .9 <= cutH + .01) gStatic.add(pst); }
+        COL.push([s.x, s.z, s.x + s.w, s.z + s.d]); return;
+      }
       const n = 15, along = s.dir === 'N' || s.dir === 'S', L = along ? s.d : s.w, run = L / n;
       for (let k = 0; k < n; k++) {
         const y1 = Math.min((k + 1) * FH / n, cutH); if (k * FH / n >= cutH) break;
@@ -383,10 +474,41 @@
       COL.push([s.x, s.z, s.x + s.w, s.z + s.d]);
     });
     addBox(gStatic, simple('#bfb8aa', { roughness: 1 }), pa.x0 - .15, pa.x1 + .15, -.32, -.02, pa.z0 - .15, pa.z1 + .15);
+    if (apt.custom && apt.fi === (apt.nfl || 1) - 1 && cutH >= H) buildRoof(facade);
     plan.doors.forEach((d, i) => door(d, cutH, i));
     const fi = apt.fi; ground.position.y = -fi * 3 - .32;
     below.visible = fi > 0; below.scale.set(pa.x1 - pa.x0 + .3, fi * 3, pa.z1 - pa.z0 + .3); below.position.set((pa.x0 + pa.x1) / 2, -fi * 1.5 - .32, (pa.z0 + pa.z1) / 2);
     applyDay(); highlight(); need = true;
+  }
+  const ROOFS = [['kirma', 'Kırma çatı'], ['besik', 'Beşik çatı'], ['duz', 'Düz çatı (teras)'], ['yok', 'Çatısız']];
+  const ROOFC = [['Kiremit', '#9c4a33'], ['Koyu kiremit', '#6e3426'], ['Antrasit', '#3b3f45'], ['Kahverengi', '#5b4636'], ['Yeşil', '#3f5a45'], ['Gri', '#8a8d90'], ['Bakır', '#a8653a']];
+  const FACC = [['Kırık beyaz', '#e8e1d4'], ['Beyaz', '#f4f2ee'], ['Krem', '#efe2c4'], ['Kum', '#d8c3a0'], ['Taş grisi', '#b9b4ab'], ['Antrasit', '#4a4d52'], ['Terrakota', '#c0673f'], ['Somon', '#e3a98f'], ['Sarı', '#e8cf8a'], ['Adaçayı', '#a9b8a0'], ['Mavi', '#a9c2d6'], ['Tuğla', '#9c4a33']];
+  function buildRoof(facade) {
+    const rs = plan.rooms.filter(r => !['bahce', 'teras', 'balkon'].includes(r.t)); if (!rs.length) return;
+    const type = st.roof || 'kirma'; if (type === 'yok') return;
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const r of rs) { x0 = Math.min(x0, r.x); x1 = Math.max(x1, r.x + r.w); z0 = Math.min(z0, r.z); z1 = Math.max(z1, r.z + r.d); }
+    x0 -= TX; x1 += TX; z0 -= TX; z1 += TX;
+    const rc = st.roofCol || '#9c4a33', ud = { tmp: 1, ceil: 1, roof: 1 }; gLabels.visible = false;
+    if (type === 'duz') {
+      addBox(gStatic, simple('#bfb8aa', { roughness: 1 }), x0, x1, H, H + .25, z0, z1, ud);
+      for (const q of [[x0, x1, z0, z0 + .15], [x0, x1, z1 - .15, z1], [x0, x0 + .15, z0, z1], [x1 - .15, x1, z0, z1]]) addBox(gStatic, facade, q[0], q[1], H + .25, H + .75, q[2], q[3], ud);
+      return;
+    }
+    const o = .45, p = type === 'besik' ? .55 : .48, tp = Math.tan(p), alongX = x1 - x0 >= z1 - z0;
+    const u0 = (alongX ? x0 : z0) - o, u1 = (alongX ? x1 : z1) + o, v0 = (alongX ? z0 : x0) - o, v1 = (alongX ? z1 : x1) + o, vm = (v0 + v1) / 2, S = v1 - v0;
+    const ey = H + .05 - tp * o, ry = ey + tp * S / 2, hp = type === 'kirma' ? Math.min(S / 2, (u1 - u0) / 2) : 0;
+    const P = (u, y, v) => alongX ? [u, y, v] : [v, y, u];
+    const A = P(u0, ey, v0), B = P(u1, ey, v0), C = P(u1, ey, v1), Dd = P(u0, ey, v1), R1 = P(u0 + hp, ry, vm), R2 = P(u1 - hp, ry, vm);
+    const tri = [A, B, R2, A, R2, R1, C, Dd, R1, C, R1, R2];
+    if (type === 'kirma') tri.push(Dd, A, R1, B, C, R2);
+    const mk = (pts, m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); g.computeVertexNormals(); const me = new THREE.Mesh(g, m); me.userData = ud; me.castShadow = true; gStatic.add(me); };
+    mk(tri, simple(rc, { roughness: .8, side: THREE.DoubleSide, flatShading: true }));
+    if (type === 'besik') { // alinlar
+      const w0 = alongX ? x0 : z0, w1 = alongX ? x1 : z1, a0 = alongX ? z0 : x0, a1 = alongX ? z1 : x1, gy = H + .05 - .02, top = gy + tp * (a1 - a0) / 2;
+      mk([P(w0, gy, a0), P(w0, gy, a1), P(w0, top, (a0 + a1) / 2), P(w1, gy, a1), P(w1, gy, a0), P(w1, top, (a0 + a1) / 2)], simple(facade.color.getStyle(), { roughness: .95, side: THREE.DoubleSide }));
+    }
+    // sacak alti / tavan doseme
+    addBox(gStatic, simple('#f2efe8', { roughness: 1 }), x0, x1, H, H + .05, z0, z1, ud);
   }
   function label(r) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
@@ -459,6 +581,10 @@
     if (gl) {
       const gm = YV.mat('glass', '#cfe6ef'), hw = d.w / 2 + .05;
       for (const [x0, zz] of [[.04, -.03], [.08, .03]]) { const p = new THREE.Group(); g.add(p); p.position.set(x0, 0, zz); B(p, fm, hw, .05, .04, hw / 2, 0, 0); if (DH - .06 <= cutH) B(p, fm, hw, .05, .04, hw / 2, DH - .11, 0); B(p, fm, .05, fh - .06, .04, .025, 0, 0); B(p, fm, .05, fh - .06, .04, hw - .025, 0, 0); B(p, gm, hw - .1, Math.min(DH - .16, cutH - .05), .01, hw / 2, .05, 0); }
+    } else if (d.k === 'garaj') {
+      const gm = YV.mat('lam', st.door.garage || '#3b3f45'), ph = Math.min(DH - .02, cutH), n = 6;
+      B(g, gm, d.w - .1, ph, .04, d.w / 2, 0, 0);
+      for (let k = 1; k < n; k++) if (k * (DH / n) < ph) B(g, YV.mat('p', '#000', { transparent: true, opacity: .25 }), d.w - .1, .012, .045, d.w / 2, k * DH / n, 0);
     } else if (d.k !== 'open') {
       const lh = Math.min(DH - .07, cutH);
       const D = { i: di, d, pv: [], open: doorOpen(di, d), rect: d.ax === 'x' ? [s, c - .1, s + d.w, c + .1] : [c - .1, s, c + .1, s + d.w] }; DOORS.push(D);
@@ -619,7 +745,7 @@
       else {
         let r = (selRoom && plan.rooms.find(r => r.id === selRoom)) || roomAt(ctl.target.x, ctl.target.z) || nearestRoom(ctl.target.x, ctl.target.z);
         const m = 2 * T + .05, fits = r => (d.w + m <= r.w && d.d + m <= r.d) || (d.d + m <= r.w && d.w + m <= r.d);
-        if (!(d.fl || '').includes('w') && !fits(r)) { const ok = plan.rooms.filter(x => x.t !== 'balkon' && x.t !== 'bahce' && fits(x)).sort((a, b) => (b.t === 'salon') - (a.t === 'salon') || b.w * b.d - a.w * a.d)[0]; if (ok) r = ok; }
+        if (!(d.fl || '').includes('w') && !fits(r)) { const ok = plan.rooms.filter(x => !['balkon', 'bahce', 'teras'].includes(x.t) && fits(x)).sort((a, b) => (b.t === 'salon') - (a.t === 'salon') || b.w * b.d - a.w * a.d)[0]; if (ok) r = ok; }
         if (!(d.w + m <= r.w && d.d + m <= r.d)) it.r = PI / 2;
         p = { x: r.x + r.w / 2, z: r.z + r.d / 2 };
       }
@@ -852,7 +978,7 @@
   function runs(rid, allowWin) {
     const out = { N: [], S: [], W: [], E: [] };
     for (const e of EDGES.filter(e => e.r.id === rid)) for (const p of e.pieces) {
-      if (p.f && !(allowWin && p.f.k === 'win')) continue; if (e.r.t === 'balkon' && p.ext) continue;
+      if (p.f && !(allowWin && p.f.k === 'win')) continue; if ((e.r.t === 'balkon' || e.r.t === 'teras') && p.ext) continue;
       const L = out[e.side], last = L[L.length - 1]; if (last && Math.abs(last[1] - p.s) < .01) last[1] = p.t; else L.push([p.s, p.t]);
     }
     return out;
@@ -927,7 +1053,7 @@
     } else if (r.t === 'antre' || r.t === 'koridor') {
       const run = bestRun(r.id, .9); if (run) { put1(r.t === 'antre' ? 'ayakkabilik' : 'm_ClassicConsole_01', r, run); if (r.t === 'antre') { const m = put1('m_ornate_mirror_01', r, run); m.y = 1.15; } }
       const yl = put1(r.t === 'koridor' ? 'yolluk' : 'paspas', r, null); yl.r = r.w > r.d ? PI / 2 : 0;
-    } else if (r.t === 'balkon' || r.t === 'bahce') {
+    } else if (['balkon', 'bahce', 'teras'].includes(r.t) || r.t === 'kisbahce') {
       put1('m_outdoor_table_chair_set_01', r, null);
       const run = bestRun(r.id, .9); if (run) put1('m_planter_box_01', r, run, run.L / 2 - .6);
     } else if (r.t === 'kiler') { const run = bestRun(r.id, 1.0); put1('m_steel_frame_shelves_02', r, run); }
@@ -1042,6 +1168,9 @@
     const cnt = {}; st.items.forEach(it => { const d = YV.byId[it.id]; if (d) cnt[d.n] = (cnt[d.n] || 0) + 1; });
     P.innerHTML = `<p class="ph">${esc(aptName(apt))} · ${esc(plan.k)}</p><p class="sub">${esc(apt.kat)} · ${esc(plan.n)} · yaklaşık ${Math.round(plan.area)} m² net · ${plan.rooms.length} alan</p>
       <div class="sec"><h3>Görünüm</h3><div class="row"><button class="btn ${st.day ? 'dk' : ''}" data-a="day" data-v="1">Gündüz</button><button class="btn ${!st.day ? 'dk' : ''}" data-a="day" data-v="0">Gece</button><button class="btn" data-a="allL" data-v="1">Tüm ışıkları aç</button><button class="btn" data-a="allL" data-v="0">Tümünü kapat</button></div></div>
+      <div class="sec"><h3>Dış cephe rengi</h3>${sw('fac', FACC, st.facade || '#e8e1d4')}</div>
+      ${apt.custom ? `<div class="sec"><h3>Çatı</h3>${apt.fi === (apt.nfl || 1) - 1 ? chips('roof', ROOFS, st.roof || 'kirma') + '<div style="margin-top:8px">' + sw('rfc', ROOFC, st.roofCol || '#9c4a33', false) + '</div><p class="note" style="margin-top:6px">Çatıyı görmek için üstteki <b>duvar yüksekliği</b> düğmesiyle duvarları tam boy yapın.</p>' : '<p class="note">Çatı en üst katta ayarlanır.</p>'}</div>
+      <div class="sec"><h3>Garaj kapısı rengi</h3>${sw('gd', [['Antrasit', '#3b3f45'], ['Beyaz', '#efefef'], ['Ahşap', '#8a6240'], ['Siyah', '#1f1f1f'], ['Gri', '#8a8d90']], st.door.garage || '#3b3f45', false)}</div>` : ''}
       <div class="sec"><h3>İç kapı modeli</h3>${chips('dst', DOORST, st.door.style)}</div>
       <div class="sec"><h3>İç kapı rengi</h3>${sw('dc', DOORC, st.door.col)}</div>
       <div class="sec"><h3>Kapı kolu</h3>${sw('dh', YV.PAL.met, st.door.handle)}</div>
@@ -1049,7 +1178,7 @@
       <div class="sec"><h3>Pencere doğraması</h3>${sw('dw', WINC, st.door.win)}</div>
       <div class="sec"><h3>Süpürgelik</h3>${sw('db', DOORC, st.door.base)}</div>
       <div class="sec"><h3>Hızlı işlemler</h3><div class="row"><button class="btn pri" data-a="furnish" data-v="all">Tüm daireyi örnek döşe</button><button class="btn warn" data-a="clearAll">Tüm eşyaları kaldır</button><button class="btn warn" data-a="reset">Daireyi sıfırla</button></div></div>
-      <div class="sec"><h3>Eşinle paylaş</h3><p class="note">Tasarım bu tarayıcıda otomatik kaydedilir. Başka cihaza taşımak için kodu kopyalayıp orada “Kod yükle” ile açın.</p><div class="row" style="margin-top:8px"><button class="btn dk" data-a="share">Paylaşım kodunu al</button><button class="btn" data-a="import">Kod yükle</button></div></div>
+      <div class="sec"><h3>Paylaş</h3><p class="note">Tasarım bu telefonda otomatik kaydedilir. Arkadaşına ya da eşine göstermek için link gönder: linke dokunan kendi telefonunda aynı evi açar.</p><div class="row" style="margin-top:8px"><button class="btn pri" data-a="shareL">🔗 Paylaşım linki gönder</button></div><div class="row" style="margin-top:8px">${apt.custom ? '' : '<button class="btn" data-a="share">Kod olarak al</button><button class="btn" data-a="import">Kod yükle</button>'}</div></div>
       <div class="sec"><h3>Eşya listesi <small>${st.items.length} parça</small></h3>${st.items.length ? `<table class="shop">${Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<tr><td>${esc(n)}</td><td>${c} adet</td></tr>`).join('')}</table>` : '<p class="note">Henüz eşya yok.</p>'}</div>
       <p class="note">Gerçek 3D modeller: Poly Haven (polyhaven.com), CC0 lisanslı.</p>`;
   }
@@ -1096,6 +1225,10 @@
       case 'lcc': roomSet(rs => rs.lt.col = v); break;
       case 'lon': roomSet(rs => rs.lt.on = !rs.lt.on); break;
       case 'dst': st.door.style = v; break;
+      case 'fac': st.facade = v; break;
+      case 'roof': st.roof = v; break;
+      case 'rfc': st.roofCol = v; break;
+      case 'gd': st.door.garage = v; break;
       case 'dc': st.door.col = v; break;
       case 'dh': st.door.handle = v; break;
       case 'dm': st.door.main = v; break;
@@ -1107,6 +1240,7 @@
       case 'clearRoom': { const r = plan.rooms.find(r => r.id === v); st.items = st.items.filter(it => roomAt(it.x, it.z) !== r); selItem = null; refreshItems(); commit(); renderSel(); renderPanel(); return; }
       case 'clearAll': dialog('Tüm eşyalar kaldırılsın mı?', '<p>Dairedeki bütün eşyalar silinecek. Geri al düğmesiyle geri getirebilirsiniz.</p>', [['Vazgeç'], ['Kaldır', 'warn', () => { st.items = []; selItem = null; refreshItems(); commit(); renderSel(); renderPanel(); }]]); return;
       case 'reset': dialog('Daire sıfırlansın mı?', '<p>Boyalar, zeminler, ışıklar ve eşyalar ilk haline döner.</p>', [['Vazgeç'], ['Sıfırla', 'warn', () => { st = defState(plan); selItem = null; installFixtures(false); refreshAll(); commit(); }]]); return;
+      case 'shareL': shareLink(apt.id); return;
       case 'share': { const code = 'YUVAM1.' + apt.id + '.' + btoa(unescape(encodeURIComponent(JSON.stringify(st)))); dialog('Paylaşım kodu', `<p class="note">Bu kodu eşinize gönderin. O da kendi telefonunda aynı daireyi açıp Ev sekmesinden “Kod yükle” ile yapıştırsın.</p><textarea id="codeT" readonly>${esc(code)}</textarea>`, [['Kapat'], ['Kopyala', 'pri', () => { navigator.clipboard?.writeText(code).then(() => toast('Kod kopyalandı'), () => toast('Kopyalanamadı, metni elle seçin')); return false; }]]); setTimeout(() => $('#codeT')?.select(), 50); return; }
       case 'import': dialog('Kod yükle', '<p class="note">Paylaşım kodunu buraya yapıştırın.</p><textarea id="codeI" placeholder="YUVAM1.daire-…"></textarea>', [['Vazgeç'], ['Yükle', 'pri', () => {
         const t = $('#codeI').value.trim(), m = t.match(/^YUVAM1\.(daire-\d+)\.(.+)$/s);
@@ -1142,7 +1276,7 @@
   function refreshAll() { buildStatic(); refreshItems(); renderPanel(); renderSel(); setDayBtn(); $('#bCut').classList.toggle('on', !st.cut); }
 
   // ---------- Ana sayfa ----------
-  const RC = { salon: '#f6d7c3', mutfak: '#f9e7b5', yatak: '#d8e3f2', banyo: '#cfe9ea', antre: '#ece6dc', koridor: '#ece6dc', kiler: '#e3e0da', balkon: '#dfead2', bahce: '#c8e0ad' };
+  const RC = { salon: '#f6d7c3', mutfak: '#f9e7b5', yatak: '#d8e3f2', banyo: '#cfe9ea', antre: '#ece6dc', koridor: '#ece6dc', kiler: '#e3e0da', balkon: '#dfead2', bahce: '#c8e0ad', teras: '#dfe3d2', kisbahce: '#d3ecd8', garaj: '#dcdcdc', calisma: '#e6dcef', cocuk: '#d6ecf7', yemek: '#f6e2cf', giyinme: '#efe3d6', camasir: '#d9eef0', wc: '#cfe9ea' };
   function miniPlan(p) {
     const b = p.b, pad = .3, W = b.x1 - b.x0 + pad * 2, D = b.z1 - b.z0 + pad * 2;
     return `<svg viewBox="${b.x0 - pad} ${b.z0 - pad} ${W} ${D}" aria-hidden="true">${p.rooms.map(r => `<rect x="${r.x}" y="${r.z}" width="${r.w}" height="${r.d}" fill="${RC[r.t]}" stroke="#1f2b4d" stroke-width=".09"/>`).join('')}
@@ -1176,10 +1310,59 @@
     }).join('')}</div></section>`).join('');
   }
 
+  // ---------- Paylasim linki ----------
+  const b64u = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const ub64u = t => { t = t.replace(/[^A-Za-z0-9_-]/g, '').replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  async function zipS(str) {
+    const u = new TextEncoder().encode(str);
+    if (!window.CompressionStream) return '0' + b64u(u);
+    const cs = new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return '1' + b64u(new Uint8Array(await new Response(cs).arrayBuffer()));
+  }
+  async function unzipS(t) {
+    const u = ub64u(t.slice(1)); if (t[0] === '0') return new TextDecoder().decode(u);
+    const ds = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return await new Response(ds).text();
+  }
+  function sharePack(id) {
+    const a = aptById[id]; if (!a) return null;
+    if (apt && st) put(key(), st);
+    if (a.custom) {
+      const c = CUST.find(c => c.id === a.house); if (!c) return null; const S = {};
+      for (const k of Object.keys(aptById).filter(k => aptById[k].house === c.id)) { const v = get('yv:' + k); if (v) S[k.slice(c.id.length)] = v; }
+      return { v: 1, t: 'ev', h: c, s: S };
+    }
+    return { v: 1, t: 'daire', id, s: get('yv:' + id) || null };
+  }
+  async function shareLink(id) {
+    const p = sharePack(id); if (!p) { toast('Paylaşılacak tasarım bulunamadı'); return; }
+    let url; try { url = location.origin + location.pathname + '#al=' + await zipS(JSON.stringify(p)); } catch (e) { toast('Link oluşturulamadı'); return; }
+    const name = p.t === 'ev' ? (p.h.name || 'Evimiz') : aptName(aptById[id]);
+    const copy = () => { navigator.clipboard?.writeText(url).then(() => toast('Link kopyalandı'), () => toast('Kopyalanamadı, metni elle seç')); return false; };
+    const opts = [['Kapat'], ['Kopyala', 'pri', copy]];
+    if (navigator.share) opts.push(['Gönder (WhatsApp…)', 'pri', () => { navigator.share({ title: 'Yuvam · ' + name, text: name + ' — Yuvam’da tasarladığım ev. Linke dokun, kendi telefonunda aç:', url }).catch(() => { }); return false; }]);
+    dialog('Paylaşım linki', '<p class="note">Bu linki WhatsApp’tan ya da mesajla gönder. Linke dokunan kişi evi kendi telefonuna kopyalayıp görür, gezer ve değiştirebilir. Senin tasarımın değişmez.</p><p class="note">Sonradan değişiklik yaparsan yeni bir link gönder.</p><textarea id="codeT" readonly>' + esc(url) + '</textarea>', opts);
+  }
+  async function receiveShare(code) {
+    history.replaceState(null, '', location.pathname + location.search); route();
+    let p; try { p = JSON.parse(await unzipS(code)); } catch (e) { toast('Link açılamadı (eksik kopyalanmış olabilir)'); return; }
+    if (p && p.t === 'ev' && p.h && p.h.r) {
+      const nm = p.h.name || 'Evimiz', nfl = 1 + (p.h.up || []).filter(f => f.r && f.r.length).length, same = (get(CUSTK) || []).some(x => x.id === p.h.id);
+      dialog('Sana bir ev gönderildi', '<p><b>' + esc(nm) + '</b>' + (nfl > 1 ? ' · ' + nfl + ' katlı' : '') + '</p><p class="note">Evlerim listene kopyalanır; açıp gezebilir, istediğin gibi değiştirebilirsin. Gönderenin tasarımı değişmez.</p>' + (same ? '<p class="note">Bu evin bir kopyası zaten sende var; yeni bir kopya daha eklenecek.</p>' : ''), [['Vazgeç'], ['Evlerime ekle ve aç', 'pri', () => {
+        const nid = 'ev-' + Date.now().toString(36), nn = same ? nm + ' (yeni)' : nm, rec = Object.assign({}, p.h, { id: nid, name: nn, n: nn });
+        const L = get(CUSTK) || []; L.push(rec); put(CUSTK, L);
+        for (const [suf, v] of Object.entries(p.s || {})) if (/^(-k\d+)?$/.test(suf) && v && typeof v === 'object') put('yv:' + nid + suf, v);
+        registerCustom(); location.hash = nid;
+      }]]);
+    } else if (p && p.t === 'daire' && aptById[p.id]) {
+      const has = get('yv:' + p.id);
+      dialog('Sana bir tasarım gönderildi', '<p><b>' + esc(aptName(aptById[p.id])) + '</b></p>' + (has ? '<p class="note">Bu dairede senin de bir tasarımın var; açarsan gelen tasarım onun yerine geçer.</p>' : ''), [['Vazgeç'], ['Aç', 'pri', () => { if (p.s && typeof p.s === 'object') put('yv:' + p.id, p.s); location.hash = p.id; }]]);
+    } else toast('Link tanınmadı');
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-share]'); if (b) { e.preventDefault(); shareLink(b.dataset.share); } });
   function customSection() {
     const cards = CUST.map(c => {
       const A = aptById[c.id], p = getPlan(A), sv = get('yv:' + c.id);
-      return `<div class="apt own"><a href="#${c.id}" style="color:inherit;text-decoration:none;display:contents">${miniPlan(p)}<div><h3><span class="k">${esc(p.k)}</span>${esc(c.name || 'Evimiz')}</h3><div class="meta">Kendi çizdiğin ev${A.nfl > 1 ? ' · ' + A.nfl + ' katlı' : ''} · ~${Math.round(p.area)} m² · ${p.rooms.length} alan</div>${sv ? `<div class="saved">Tasarımın kayıtlı · ${sv.items?.length || 0} eşya</div>` : ''}</div></a><div class="ownb"><a class="btn dk" href="#${c.id}">3D'de aç</a><a class="btn" href="#ciz-${c.id}">Planı düzenle</a><button class="btn warn" data-del="${c.id}">Sil</button></div></div>`;
+      return `<div class="apt own"><a href="#${c.id}" style="color:inherit;text-decoration:none;display:contents">${miniPlan(p)}<div><h3><span class="k">${esc(p.k)}</span>${esc(c.name || 'Evimiz')}</h3><div class="meta">Kendi çizdiğin ev${A.nfl > 1 ? ' · ' + A.nfl + ' katlı' : ''} · ~${Math.round(p.area)} m² · ${p.rooms.length} alan</div>${sv ? `<div class="saved">Tasarımın kayıtlı · ${sv.items?.length || 0} eşya</div>` : ''}</div></a><div class="ownb"><a class="btn dk" href="#${c.id}">3D'de aç</a><a class="btn" href="#ciz-${c.id}">Planı düzenle</a><button class="btn" data-share="${c.id}">Paylaş</button><button class="btn warn" data-del="${c.id}">Sil</button></div></div>`;
     }).join('');
     return `<section class="floor" id="kendi"><h2>Kendi evimiz<small>evinizi kendiniz çizin</small></h2><div class="apts">${cards}<a class="apt newh" href="#ciz"><div class="plus">+</div><div><h3>Kendi evini çiz</h3><div class="meta">Odaları yerleştir, kapı ve pencereleri ekle; sonra 3D'de boya, döşe ve gez. Hazır bir daireden başlayabilirsin.</div></div></a></div></section>`;
   }
@@ -1245,6 +1428,7 @@
   function fixYIfCeil(it) { const d = YV.byId[it.id]; if (d && (d.fl || '').includes('c')) fixY(it); }
   function route() {
     const h = location.hash.slice(1);
+    if (h.startsWith('al=')) { receiveShare(h.slice(3)); return; }
     if (window.YVCiz) YVCiz.close();
     if (/^ciz(-|$)/.test(h) && window.YVCiz) { if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) { } if (st && apt) put(key(), st); apt = null; $('#ed').hidden = true; $('#home').hidden = true; closeMenu(); document.documentElement.classList.add('ined'); document.title = 'Evini çiz · Yuvam'; YVCiz.open(h.slice(4)); }
     else if (aptById[h]) openApt(h);

@@ -130,5 +130,14 @@ window.RDEF = {
   koridor: { wall: '#efe9df', fin: 'boya', floor: 'mermer', lt: 'spot' },
   kiler: { wall: '#f7f6f2', fin: 'boya', floor: 'serGri', lt: 'plafonyer' },
   balkon: { wall: '#e4ddd0', fin: 'boya', floor: 'deck', lt: 'plafonyer' },
-  bahce: { wall: '#e4ddd0', fin: 'boya', floor: 'cim', lt: 'yok' }
+  bahce: { wall: '#e4ddd0', fin: 'boya', floor: 'cim', lt: 'yok' },
+  teras: { wall: '#e4ddd0', fin: 'boya', floor: 'deck', lt: 'yok' },
+  kisbahce: { wall: '#f4f1ea', fin: 'boya', floor: 'traverten', lt: 'spot' },
+  garaj: { wall: '#d9d6cf', fin: 'boya', floor: 'beton', lt: 'panel' },
+  calisma: { wall: '#e9e2d6', fin: 'boya', floor: 'parke', lt: 'plafonyer' },
+  cocuk: { wall: '#d8e6f0', fin: 'boya', floor: 'parkeAcik', lt: 'plafonyer' },
+  yemek: { wall: '#efe9df', fin: 'boya', floor: 'parke', lt: 'sarkit' },
+  giyinme: { wall: '#f1e7d0', fin: 'boya', floor: 'parke', lt: 'spot' },
+  camasir: { wall: '#f7f6f2', fin: 'fayans', floor: 'serBeyaz', lt: 'panel' },
+  wc: { wall: '#f2f2f0', fin: 'fayans', floor: 'serBeyaz', lt: 'spot' }
 };

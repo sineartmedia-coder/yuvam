@@ -524,6 +524,59 @@
   I('kirli', 'Kirli sepeti', 'banyo', .4, .4, .6, [Fb('#c9a46a', 'Hasır')], (g, o) => { cyl(g, o.m[0], .2, .17, .58, 0, 0, 0, 20); cyl(g, o.m[0], .21, .21, .03, 0, .58, 0, 20); });
   I('banyoBoy', 'Banyo boy dolabı', 'banyo', .4, .35, 1.7, [Lm('#f4f4f2'), Mt('#d9dde2', 'Kulp')], (g, o) => cabinet(g, o, { cols: 1, rows: 2, lh: .1 }), { fl: 'w' });
 
+  // ----- EK LAVABOLAR & BANYO -----
+  const basin = (g, P, w, d, x, y, z) => { rbox(g, P, w, .12, d, x, y, z, .03); box(g, mat('porc', '#e4e8ea'), w - .08, .005, d - .08, x, y + .121, z + .01); cyl(g, mat('met', '#9a9ea3'), .02, .02, .006, x, y + .122, z + .02, 10); };
+  const bowl = (g, P, r, x, y, z, sq) => { if (sq) { rbox(g, P, r * 2, .14, r * 1.5, x, y, z, .03); box(g, mat('porc', '#e4e8ea'), r * 2 - .05, .005, r * 1.5 - .05, x, y + .141, z); } else { const b = cyl(g, P, r, r * .7, .14, x, y, z, 28); cyl(g, mat('porc', '#e4e8ea'), r - .02, r - .02, .005, x, y + .137, z, 28); } };
+  for (const [id, n, k, mm, fs] of [['lavaboMese', 'Lavabo dolabı (açık meşe)', '#d8b98e', '#2a2a2a', 'Kare'], ['lavaboAdacayi', 'Lavabo dolabı (adaçayı)', '#9aab95', '#d1a84f', 'Klasik'], ['lavaboLacivert', 'Lavabo dolabı (lacivert)', '#283a57', '#d1a84f', 'Spiral'], ['lavaboSiyah', 'Lavabo dolabı (siyah mat)', '#262626', '#2a2a2a', 'Şelale'], ['lavaboBordo', 'Lavabo dolabı (bordo)', '#6b2a35', '#d1a84f', 'Klasik']])
+    I(id, n, 'banyo', .8, .46, .5, [Lm(k, 'Dolap'), Mt(mm, 'Musluk'), Pc()], (g, o) => { const { w, d, h, m } = o; cabinet(g, { w, d, h, m: [m[0], m[1]] }, { cols: 1, rows: 2, lh: 0 }); basin(g, m[2], w + .02, d + .02, 0, h, 0); faucet(g, m[1], 0, h + .12, -d / 2 + .06, o.o['Musluk'] || fs); }, { fl: 'w', y: .35, o: { 'Musluk': FAUCETS }, od: { 'Musluk': fs } });
+  I('lavaboCift', 'Çift lavabolu dolap', 'banyo', 1.4, .5, .5, [Lm('#f4f4f2', 'Dolap'), Mt('#d9dde2', 'Musluk'), Pc()], (g, o) => {
+    const { w, d, h, m } = o; cabinet(g, { w, d, h, m: [m[0], m[1]] }, { cols: 4, lh: 0 }); rbox(g, m[2], w + .02, .1, d + .02, 0, h, 0, .02);
+    for (const s of [-1, 1]) { box(g, mat('porc', '#e4e8ea'), w / 2 - .25, .005, d - .18, s * w / 4, h + .101, .03); faucet(g, m[1], s * w / 4, h + .1, -d / 2 + .06, o.o['Musluk'] || 'Kare'); }
+  }, { fl: 'w', y: .35, o: { 'Musluk': FAUCETS } });
+  I('lavaboCanak', 'Çanak lavabo + ahşap tezgah', 'banyo', 1.0, .5, .9, [Wd('#a8774a', 'Tezgah'), Pc(), Mt('#2a2a2a', 'Musluk')], (g, o) => {
+    const { w, d, h, m } = o; box(g, m[0], w, .06, d, 0, h - .2, 0); box(g, m[0], w, .03, d - .05, 0, .25, 0); for (const s of [-1, 1]) box(g, mat('met', m[2].color.getStyle()), .03, h - .2, d - .05, s * (w / 2 - .02), 0, 0);
+    bowl(g, m[1], .2, 0, h - .14, .03, o.o['Çanak'] === 'Kare'); const f = new T.Group(); g.add(f); f.position.set(0, h - .14, -d / 2 + .06); cyl(f, m[2], .015, .015, .32, 0, 0, 0, 10); cylZ(f, m[2], .012, .16, 0, .3, .08, 8);
+    for (const x of [-.25, .2]) box(g, mat('fab', '#efe5d0'), .25, .08, .3, x, .28, 0);
+  }, { fl: 'w', o: { 'Çanak': ['Yuvarlak', 'Kare'] } });
+  I('lavaboMermer', 'Mermer konsol lavabo (ayaklı)', 'banyo', 1.0, .5, .85, [St('#ecebe7', 'Mermer'), Mt('#d1a84f', 'Ayak / musluk'), Pc()], (g, o) => {
+    const { w, d, h, m } = o; box(g, m[0], w, .1, d, 0, h - .1, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(g, m[1], .015, .015, h - .1, sx * (w / 2 - .06), 0, sz * (d / 2 - .06), 8);
+    box(g, m[1], w - .12, .02, .02, 0, .2, d / 2 - .06); box(g, m[1], w - .12, .02, .02, 0, .2, -d / 2 + .06); box(g, mat('porc', '#e4e8ea'), w - .3, .005, d - .18, 0, h + .001, .03); faucet(g, m[1], 0, h, -d / 2 + .06, o.o['Musluk'] || 'Spiral');
+    tor(g, m[1], .12, .008, w / 2 + .01, h - .2, 0, PI, 0, PI / 2, 0);
+  }, { fl: 'w', o: { 'Musluk': FAUCETS } });
+  I('lavaboMini', 'Küçük lavabo (misafir WC)', 'banyo', .45, .3, .85, [Pc(), Mt('#d9dde2', 'Musluk')], (g, o) => { const { w, d, h, m } = o; rbox(g, m[0], w, .14, d, 0, h - .14, 0, .03); box(g, mat('porc', '#e4e8ea'), w - .08, .005, d - .1, 0, h + .001, .02); cyl(g, m[0], .04, .04, h - .5, 0, .35, -d / 2 + .05, 12); faucet(g, m[1], 0, h, -d / 2 + .05, 'Kare'); }, { fl: 'w' });
+  I('lavaboKose', 'Köşe lavabo', 'banyo', .45, .45, .85, [Pc(), Mt('#d9dde2', 'Musluk')], (g, o) => { const { w, h, m } = o; const c = cyl(g, m[0], w * .7, w * .7, .14, -w / 2, h - .14, -w / 2, 4); c.rotation.y = PI / 4; c.scale.set(1, 1, 1); cyl(g, mat('porc', '#e4e8ea'), w * .45, w * .45, .005, -w / 2 + .14, h + .001, -w / 2 + .14, 20); faucet(g, m[1], -w / 2 + .06, h, -w / 2 + .06, 'Klasik'); }, { fl: 'w' });
+  I('lavaboRetro', 'Retro ayaklı lavabo dolabı', 'banyo', .8, .48, .85, [Lm('#9aab95', 'Dolap'), St('#f1ece3', 'Tezgah'), Mt('#d1a84f', 'Musluk')], (g, o) => {
+    const { w, d, h, m } = o; legs(g, m[2], w - .04, d - .04, .15, .04, .015); box(g, m[0], w, h - .2, d, 0, .15, 0); for (const s of [-1, 1]) box(g, mat('lam', '#000', { transparent: true, opacity: .12 }), w / 2 - .06, h - .32, .005, s * w / 4, .21, d / 2 + .002); for (const s of [-1, 1]) sph(g, m[2], .015, s * .05, h - .3, d / 2 + .01);
+    box(g, m[1], w + .02, .05, d + .02, 0, h - .05, 0); bowl(g, porc(), .17, 0, h - .05, .03); faucet(g, m[2], 0, h, -d / 2 + .06, 'Spiral');
+  }, { fl: 'w' });
+  I('lavaboAyakli2', 'Tam ayaklı lavabo (monoblok)', 'banyo', .45, .4, .85, [Pc()], (g, o) => { const { w, d, h, m } = o; const c = cyl(g, m[0], w / 2, w * .32, h, 0, 0, 0, 28); c.scale.z = d / w; cyl(g, mat('porc', '#e4e8ea'), w / 2 - .03, w / 2 - .03, .005, 0, h + .001, 0, 28).scale.z = d / w; faucet(g, mat('met', '#d9dde2'), 0, h, -d / 2 + .05, 'Kare'); }, { fl: 'w' });
+  I('kuvetAyakli', 'Ayaklı küvet (klasik)', 'banyo', 1.7, .8, .75, [Pc(), Mt('#d1a84f', 'Ayak / musluk')], (g, o) => {
+    const { w, d, h, m } = o; const b = rbox(g, m[0], w, h - .12, d, 0, .12, 0, .3); for (const sx of [-1, 1]) for (const sz of [-1, 1]) sph(g, m[1], .05, sx * (w / 2 - .25), .06, sz * (d / 2 - .15), 1, 1.2, 1);
+    box(g, mat('porc', '#e4e8ea'), w - .16, .005, d - .14, 0, h + .001, 0); box(g, mat('water', '#bfe3ee', { transparent: true, opacity: .6 }), w - .2, .005, d - .18, 0, h - .07, 0);
+    cyl(g, m[1], .015, .015, h + .2, -w / 2 - .05, 0, 0, 8); cylX(g, m[1], .012, .15, -w / 2 + .02, h + .2, 0, 8);
+  });
+  I('jakuzi', 'Köşe jakuzi', 'banyo', 1.5, 1.5, .6, [Pc(), Mt('#d9dde2', 'Musluk')], (g, o) => {
+    const { w, d, h, m } = o; const S = new T.Shape(); S.moveTo(0, 0); S.lineTo(w, 0); S.lineTo(w, d * .35); S.quadraticCurveTo(w * .8, d * .8, w * .35, d); S.lineTo(0, d); S.lineTo(0, 0);
+    const ge = G('jk' + r3(w) + r3(d) + r3(h), () => { const e = new T.ExtrudeGeometry(S, { depth: h, bevelEnabled: false }); e.rotateX(-PI / 2); e.translate(-w / 2, 0, d / 2); return e; }); const me = new T.Mesh(ge, m[0]); g.add(me);
+    const w2 = new T.Mesh(G('jkw' + r3(w) + r3(d), () => { const S2 = new T.Shape(); S2.moveTo(.1, .1); S2.lineTo(w - .1, .1); S2.lineTo(w - .1, d * .35); S2.quadraticCurveTo(w * .78, d * .72, w * .35, d - .1); S2.lineTo(.1, d - .1); const e = new T.ShapeGeometry(S2); e.rotateX(-PI / 2); e.translate(-w / 2, 0, d / 2); return e; }), mat('water', '#9fd3e6', { transparent: true, opacity: .75 })); w2.position.y = h + .002; g.add(w2);
+    for (let i = 0; i < 4; i++) cyl(g, m[1], .025, .025, .01, -w / 2 + .3 + i * .25, h + .003, -d / 2 + .2, 10);
+  });
+  I('dusTekne', 'Duş teknesi + sürgülü cam', 'banyo', 1.2, .8, 2.0, [Pc('#f7f7f5'), Mt('#d9dde2', 'Profil')], (g, o) => {
+    const { w, d, h, m } = o, Gm = mat('glass', '#cfe6ef'); box(g, m[0], w, .05, d, 0, 0, 0); box(g, mat('met', '#9a9ea3'), .12, .006, .12, 0, .05, 0);
+    box(g, Gm, w * .55, h - .1, .01, -w * .22, .05, d / 2 - .02); box(g, Gm, w * .55, h - .1, .01, w * .22, .05, d / 2 - .05); box(g, m[1], w, .03, .03, 0, h - .05, d / 2 - .035); box(g, Gm, .01, h - .05, d, w / 2 - .01, .05, 0);
+    cyl(g, m[1], .12, .12, .01, -w / 4, h - .15, -d / 2 + .2, 20); box(g, m[1], .02, .02, .2, -w / 4, h - .1, -d / 2 + .1);
+  });
+  I('dusSet', 'Yağmurlama duş seti (duvar)', 'banyo', .35, .4, 2.1, [Mt('#2a2a2a')], (g, o) => { const { h, d, m } = o; cyl(g, m[0], .012, .012, h - 1, 0, 1, -d / 2 + .03, 8); cylZ(g, m[0], .012, .35, 0, h - .02, -d / 2 + .2, 8); cyl(g, m[0], .15, .15, .012, 0, h - .05, -d / 2 + .3, 24); box(g, m[0], .2, .08, .05, 0, 1.05, -d / 2 + .03); }, { fl: 'w' });
+  I('bide', 'Bide', 'banyo', .36, .55, .4, [Pc(), Mt('#d9dde2', 'Musluk')], (g, o) => { const { d, h, m } = o; const b = rbox(g, m[0], .36, h, .5, 0, 0, .02, .1); box(g, mat('porc', '#e4e8ea'), .26, .005, .34, 0, h + .001, .05); faucet(g, m[1], 0, h, -d / 2 + .08, 'Klasik'); }, { fl: 'w' });
+  I('aynaOval', 'Oval ayna (çerçeveli)', 'banyo', .6, .04, .9, [Mt('#d1a84f', 'Çerçeve')], (g, o) => { const { w, h, m } = o; const f = cyl(g, m[0], w / 2, w / 2, .025, 0, h / 2, 0, 40); f.rotation.x = PI / 2; f.scale.set(1, 1, h / w); f.position.y = h / 2; const mi = cyl(g, mat('mirror', '#e8edf0'), w / 2 - .025, w / 2 - .025, .028, 0, h / 2, 0, 40); mi.rotation.x = PI / 2; mi.scale.set(1, 1, h / w); mi.position.set(0, h / 2, .002); }, { fl: 'w', y: 1.1 });
+  I('aynaKemer', 'Kemerli ayna', 'banyo', .6, .04, 1.0, [Mt('#2a2a2a', 'Çerçeve')], (g, o) => { const { w, h, m } = o; box(g, m[0], w, h - w / 2, .025, 0, 0, 0); const t = cyl(g, m[0], w / 2, w / 2, .025, 0, 0, 0, 32); t.rotation.x = PI / 2; t.position.y = h - w / 2; plane(g, mat('mirror', '#e8edf0'), w - .04, h - w / 2, 0, (h - w / 2) / 2 + .02, .013); const c = cyl(g, mat('mirror', '#e8edf0'), w / 2 - .02, w / 2 - .02, .027, 0, 0, 0, 32); c.rotation.x = PI / 2; c.position.set(0, h - w / 2, .002); }, { fl: 'w', y: 1.0 });
+  I('banyoRaf', 'Banyo rafı (3 katlı)', 'banyo', .6, .2, .7, [Mt('#2a2a2a'), Wd('#c49a6c', 'Raf')], (g, o) => { const { w, d, h, m } = o; for (let i = 0; i < 3; i++) box(g, m[1], w, .025, d, 0, i * (h - .03) / 2, 0); for (const s of [-1, 1]) box(g, m[0], .015, h, .015, s * (w / 2 - .01), 0, d / 2 - .01); box(g, mat('fab', '#efe5d0'), .25, .12, .15, -.12, .025, 0); cyl(g, porc('#2f3b5c'), .04, .04, .15, .15, (h - .03) / 2 + .025, 0, 14); }, { fl: 'w', y: 1.2 });
+  I('havluAskisi', 'Ayaklı havluluk', 'banyo', .5, .3, 1.5, [Mt('#2a2a2a'), Fb('#efe5d0', 'Havlu')], (g, o) => { const { w, d, h, m } = o; for (const s of [-1, 1]) { box(g, m[0], .02, h, .02, s * (w / 2 - .01), 0, 0); box(g, m[0], .02, .02, d, s * (w / 2 - .01), 0, 0); } for (const y of [h * .45, h * .7, h - .02]) cylX(g, m[0], .01, w, 0, y, 0, 8); box(g, m[1], w - .1, .5, .03, 0, h * .7 - .48, .02); }, {});
+  I('banyoPaspas', 'Banyo paspası', 'banyo', .8, .5, .015, [Fb('#e8dfcf')], (g, o) => { rbox(g, o.m[0], o.w, .015, o.d, 0, 0, 0, .007); }, { fl: 'f' });
+  I('aksesuar', 'Banyo aksesuar seti', 'banyo', .32, .12, .2, [Pc('#f7f7f5'), Mt('#d1a84f', 'Metal')], (g, o) => { const { m } = o; cyl(g, m[0], .035, .035, .18, -.1, 0, 0, 16); cyl(g, m[1], .008, .008, .04, -.1, .18, 0, 8); cyl(g, m[0], .04, .035, .1, .02, 0, 0, 16); cyl(g, porc('#b9c4c9'), .035, .035, .09, .02, .1, 0, 16); box(g, m[0], .1, .02, .07, .12, 0, 0); }, { fl: 's' });
+  I('wcRulo', 'Tuvalet kağıtlığı + fırça', 'banyo', .3, .15, .75, [Mt('#2a2a2a')], (g, o) => { const { m, h } = o; box(g, m[0], .2, .02, .15, 0, 0, 0); cyl(g, m[0], .01, .01, h, 0, 0, -.05, 8); for (const y of [h * .55, h * .85]) { cylX(g, m[0], .008, .14, .07, y, -.05, 8); cylX(g, mat('fab', '#fbfaf7'), .055, .1, .08, y - .06, -.03, 16); } cyl(g, m[0], .045, .045, .15, -.06, .02, 0, 14); }, {});
+  I('camasirDolap', 'Çamaşır makinesi dolabı', 'banyo', .7, .65, 1.9, [Lm('#f4f4f2'), Ap('#f2f2f2')], (g, o) => { const { w, d, h, m } = o; box(g, m[0], .02, h, d, -w / 2 + .01, 0, 0); box(g, m[0], .02, h, d, w / 2 - .01, 0, 0); box(g, m[0], w, .02, d, 0, h - .02, 0); box(g, m[0], w, .02, d, 0, .9, 0); box(g, m[0], w, .02, d, 0, 1.4, 0); box(g, m[1], w - .08, .85, d - .05, 0, 0, 0); tor(g, mat('met', '#b9bec4'), .18, .022, 0, .42, d / 2 - .02); box(g, m[1], w - .08, .48, d - .05, 0, .92, 0); for (let i = 0; i < 3; i++) box(g, mat('fab', ['#efe5d0', '#a9c2dc', '#d9aaa6'][i]), .18, .2, .3, -.2 + i * .2, 1.42, 0); }, { fl: 'w' });
+
   // ----- AYDINLATMA -----
   I('lambaderArk', 'Lambader (ark)', 'isik', 1.3, .4, 1.95, [St('#ecebe7', 'Taban'), Mt('#d9dde2', 'Gövde')], (g, o) => {
     const { w, h, m } = o, x0 = -w / 2 + .18, R = (w - .36) / 2, yt = h - R - .02, on = o.o['Işık'] !== 'Kapalı';
@@ -589,6 +642,346 @@
   I('kosu', 'Koşu bandı', 'diger', .8, 1.8, 1.35, [Ap('#1f1f21')], (g, o) => { const { w, d, h, m } = o; box(g, m[0], w, .18, d, 0, 0, .1); box(g, mat('p', '#2a2a2a'), w - .2, .02, d - .3, 0, .18, .15); for (const s of [-1, 1]) { const p = box(g, m[0], .06, 1.15, .06, s * (w / 2 - .05), .1, -d / 2 + .25); p.rotation.x = -.2; } box(g, m[0], w, .1, .3, 0, h - .1, -d / 2 + .1); box(g, mat('p', '#3a9ad9', { emissive: '#3a9ad9', emissiveIntensity: .4 }), .3, .08, .01, 0, h - .09, -d / 2 + .26); });
   I('kedi', 'Kedi tırmalama ağacı', 'diger', .5, .5, 1.3, [Fb('#cdbba1')], (g, o) => { const m = o.m[0]; box(g, m, .5, .05, .5, 0, 0, 0); cyl(g, mat('wood', '#c9a46a', { roughness: 1 }), .05, .05, 1.2, -.1, .05, -.1, 12); cyl(g, mat('wood', '#c9a46a', { roughness: 1 }), .05, .05, .7, .12, .05, .12, 12); box(g, m, .4, .04, .35, -.05, .75, 0); cyl(g, m, .2, .2, .1, -.1, 1.2, -.1, 20); });
 
+
+  // ----- AGAC & BITKI, BAHCE & CIT, KIS BAHCESI -----
+  const leafM = c => mat('plant', c, { roughness: .92 });
+  const barkM = c => mat('wood', c, { roughness: .95 });
+  // dusuk poligonlu kure (yaprak kumeleri icin): r=1, olcek = yaricap
+  function blob(g, m, x, y, z, sx, sy = sx, sz = sx) {
+    const me = new T.Mesh(G('blob', () => new T.SphereGeometry(1, 10, 7)), m);
+    me.position.set(x, y, z); me.scale.set(sx, sy, sz); g.add(me); return me;
+  }
+  function crown(g, m, cx, cy, cz, r, n, seed, sy = .85) {
+    const R = rnd(seed); blob(g, m, cx, cy, cz, r * .82, r * .82 * sy, r * .82);
+    for (let i = 0; i < n; i++) {
+      const a = R() * PI * 2, e = (R() - .35) * 1.3, rr = r * (.42 + R() * .28);
+      blob(g, m, cx + Math.cos(a) * Math.cos(e) * r * .62, cy + Math.sin(e) * r * .55 * sy, cz + Math.sin(a) * Math.cos(e) * r * .62, rr, rr * sy, rr);
+    }
+  }
+  // ucgen alin (beşik cati / kulube) : d yonunde ucgen, w boyunca uzar
+  function gable(g, m, w, d, rh, y) {
+    const ge = G('gb' + r3(w) + ',' + r3(d) + ',' + r3(rh), () => {
+      const s = new T.Shape(); s.moveTo(-d / 2, 0); s.lineTo(d / 2, 0); s.lineTo(0, rh); s.lineTo(-d / 2, 0);
+      const e = new T.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }); e.translate(0, 0, -w / 2); e.rotateY(PI / 2); return e;
+    });
+    const me = new T.Mesh(ge, m); me.position.y = y; g.add(me); return me;
+  }
+  // iki egimli cati plakasi; y = saçak yuksekligi, p = egim (rad)
+  function roof2(g, m, w, d, y, p = .5, ov = .15) {
+    const hd = d / 2 + ov, L = hd / Math.cos(p) + .02, rise = Math.tan(p) * hd;
+    for (const s of [-1, 1]) { const r = box(g, m, w + ov * 2, .05, L, 0, 0, 0); r.position.set(0, y + rise / 2, s * hd / 2); r.rotation.x = s * p; }
+    return rise;
+  }
+  const potBase = (g, m, r, h) => { cyl(g, m, r, r * .78, h, 0, 0, 0, 18); cyl(g, mat('p', '#3b2a1e', { roughness: 1 }), r * .93, r * .93, .01, 0, h - .03, 0, 18); };
+  const TRK = c => ['Gövde', 'wood', c], LF = (c, n = 'Yaprak') => [n, 'plant', c];
+
+  // --- Agaclar ---
+  I('agacYuvarlak', 'Yuvarlak taçlı ağaç (ıhlamur)', 'agac', 3, 3, 5, [TRK('#5b4636'), LF('#4f7f3a')], (g, o) => {
+    const { w, h, m } = o, k = w / 3, th = h * .4, r = Math.min(w / 2, (h - th) / 2 + .2);
+    cyl(g, barkM(m[0].color.getStyle()), .09 * k, .16 * k, th + r * .4, 0, 0, 0, 10); crown(g, leafM(m[1].color.getStyle()), 0, h - r * .95, 0, r, 9, 3);
+  });
+  I('agacCam', 'Çam ağacı', 'agac', 2.4, 2.4, 6, [TRK('#4a3426'), LF('#2d5a2b')], (g, o) => {
+    const { w, h, m } = o, L = leafM(m[1].color.getStyle()); cyl(g, barkM(m[0].color.getStyle()), .06, .14, h * .3, 0, 0, 0, 8);
+    const n = 5; for (let i = 0; i < n; i++) { const t = i / n, rr = w / 2 * (1 - t * .78), hh = h * .34; cyl(g, L, 0, rr, hh, 0, h * .14 + t * (h * .86 - hh * .55), 0, 10); }
+  });
+  I('agacServi', 'Servi (selvi)', 'agac', .9, .9, 4.5, [TRK('#4a3426'), LF('#2f4f2a')], (g, o) => {
+    const { w, h, m } = o, L = leafM(m[1].color.getStyle()); cyl(g, barkM(m[0].color.getStyle()), .04, .08, .5, 0, 0, 0, 8);
+    blob(g, L, 0, h * .48 + .1, 0, w / 2, h * .46, w / 2); cyl(g, L, 0, w * .3, h * .25, 0, h * .75, 0, 10);
+  });
+  I('agacZeytin', 'Zeytin ağacı', 'agac', 2.6, 2.6, 3.4, [TRK('#6e6256'), LF('#7d9473')], (g, o) => {
+    const { w, h, m } = o, B = barkM(m[0].color.getStyle()), L = leafM(m[1].color.getStyle()), k = w / 2.6;
+    const t1 = cyl(g, B, .07 * k, .2 * k, h * .45, 0, 0, 0, 9); t1.rotation.z = .12;
+    for (const [a, l] of [[.6, .9], [-.7, 1], [2.4, .8]]) { const b = cyl(g, B, .04 * k, .08 * k, l * k, 0, 0, 0, 7); b.position.set(Math.cos(a) * .25 * k, h * .42 + .3 * k, Math.sin(a) * .25 * k); b.rotation.set(Math.sin(a) * .6, 0, -Math.cos(a) * .6); }
+    const R = rnd(11); for (let i = 0; i < 8; i++) { const a = R() * PI * 2, d = R() * w * .3; blob(g, L, Math.cos(a) * d, h * .72 + R() * h * .18, Math.sin(a) * d, w * (.16 + R() * .08), w * .1, w * (.16 + R() * .08)); }
+  });
+  I('agacMeyve', 'Meyve ağacı (elma)', 'agac', 2.6, 2.6, 3.6, [TRK('#5b4636'), LF('#4a7f35'), Cl('#c0392b', 'Meyve')], (g, o) => {
+    const { w, h, m } = o, r = w / 2 * .92; cyl(g, barkM(m[0].color.getStyle()), .07, .13, h * .5, 0, 0, 0, 9);
+    crown(g, leafM(m[1].color.getStyle()), 0, h - r * .9, 0, r, 8, 21);
+    const R = rnd(5); for (let i = 0; i < 26; i++) { const a = R() * PI * 2, e = (R() - .4) * 1.4; sph(g, m[2], .045, Math.cos(a) * Math.cos(e) * r * .98, h - r * .9 + Math.sin(e) * r * .8, Math.sin(a) * Math.cos(e) * r * .98); }
+  }, { o: { 'Meyve': ['Elma', 'Portakal', 'Erik'] } });
+  I('agacPalmiye', 'Palmiye', 'agac', 3, 3, 5, [TRK('#8a7357'), LF('#4e7d32')], (g, o) => {
+    const { w, h, m } = o, B = barkM(m[0].color.getStyle()), L = leafM(m[1].color.getStyle()), n = 9, th = h * .86;
+    let x = 0; for (let i = 0; i < n; i++) { const y = i * th / n, nx = Math.sin(i / n * 1.2) * .35; const s = cyl(g, B, .11 - i * .004, .14 - i * .004, th / n + .02, x, y, 0, 9); s.rotation.z = -(nx - x) / (th / n); x = nx; }
+    for (let i = 0; i < 10; i++) { const f = new T.Group(); g.add(f); f.position.set(x, th, 0); f.rotation.y = i / 10 * PI * 2; f.rotateX(-(.15 + (i % 2) * .3)); const Lf = w / 2; blob(f, L, 0, 0, Lf / 2, .2, .02, Lf / 2); }
+    for (let i = 0; i < 4; i++) sph(g, barkM('#6b4a2a'), .07, x + Math.cos(i * 1.6) * .1, th - .1, Math.sin(i * 1.6) * .1);
+  });
+  I('agacHus', 'Huş ağacı', 'agac', 2, 2, 6, [TRK('#e8e4dc'), LF('#8ab35a')], (g, o) => {
+    const { w, h, m } = o, B = mat('wood', m[0].color.getStyle(), { roughness: .8 }), L = leafM(m[1].color.getStyle());
+    cyl(g, B, .06, .12, h * .8, 0, 0, 0, 10); const R = rnd(7); for (let i = 0; i < 9; i++) box(g, blk(), .1, .02, .02, (R() - .5) * .04, .4 + R() * h * .5, .09, R() * PI);
+    crown(g, L, 0, h * .68, 0, w * .42, 7, 61, 1.5);
+  });
+  I('agacAkcaagac', 'Japon akçaağacı (kızıl)', 'agac', 2.2, 2.2, 2.4, [TRK('#4a3426'), LF('#a8322a')], (g, o) => {
+    const { w, h, m } = o, B = barkM(m[0].color.getStyle()), L = leafM(m[1].color.getStyle()), R = rnd(9);
+    for (const a of [0, 2.1, 4.2]) { const b = cyl(g, B, .025, .06, h * .55, 0, 0, 0, 7); b.rotation.set(Math.sin(a) * .35, 0, -Math.cos(a) * .35); }
+    for (let i = 0; i < 9; i++) { const a = R() * PI * 2, d = R() * w * .32; blob(g, L, Math.cos(a) * d, h * .62 + R() * h * .25, Math.sin(a) * d, w * (.18 + R() * .1), h * .09, w * (.18 + R() * .1)); }
+  });
+  I('agacManolya', 'Manolya (çiçekli)', 'agac', 2.8, 2.8, 4, [TRK('#5b4636'), LF('#f2c6d6', 'Çiçek')], (g, o) => {
+    const { w, h, m } = o, r = w / 2 * .9; cyl(g, barkM(m[0].color.getStyle()), .07, .13, h * .5, 0, 0, 0, 9);
+    crown(g, leafM('#5d8a3e'), 0, h - r * .9, 0, r * .9, 6, 31); const R = rnd(13), F = leafM(m[1].color.getStyle());
+    for (let i = 0; i < 40; i++) { const a = R() * PI * 2, e = (R() - .3) * 1.4; blob(g, F, Math.cos(a) * Math.cos(e) * r * .95, h - r * .9 + Math.sin(e) * r * .75, Math.sin(a) * Math.cos(e) * r * .95, .09); }
+  });
+  I('kutuk', 'Ağaç fidanı (yeni dikilmiş)', 'agac', .8, .8, 2.2, [TRK('#6b4a33'), LF('#5d8a3e')], (g, o) => {
+    const { h, w, m } = o; cyl(g, barkM(m[0].color.getStyle()), .025, .035, h * .6, 0, 0, 0, 7); cyl(g, barkM('#c49a6c'), .015, .015, h * .5, .07, 0, 0, 6);
+    crown(g, leafM(m[1].color.getStyle()), 0, h - w * .35, 0, w * .38, 5, 41); cyl(g, mat('p', '#4a3524', { roughness: 1 }), .35, .38, .04, 0, 0, 0, 16);
+  });
+
+  // --- Cali, cit bitkisi, cicek ---
+  I('cali', 'Yuvarlak çalı', 'agac', 1, 1, .9, [LF('#3f7a3a')], (g, o) => { const { w, h, m } = o; crown(g, leafM(m[0].color.getStyle()), 0, h * .5, 0, w / 2, 6, 51, h / w * 1.05); });
+  I('citBitki', 'Çit bitkisi (şimşir, uzatılabilir)', 'agac', 2, .6, 1.2, [LF('#355f2e')], (g, o) => {
+    const { w, d, h, m } = o, L = leafM(m[0].color.getStyle()); rbox(g, L, w, h - .08, d, 0, 0, 0, .1);
+    const n = Math.max(2, Math.round(w / .35)), R = rnd(n); for (let i = 0; i < n; i++) blob(g, L, -w / 2 + (i + .5) * w / n, h - .12, (R() - .5) * d * .3, w / n * .75, .12, d * .45);
+  });
+  I('topiari', 'Top şimşir (saksılı)', 'agac', .5, .5, 1.1, [Pt('#3e4045'), LF('#355f2e')], (g, o) => { const { w, h, m } = o; potBase(g, m[0], w / 2 * .8, .4); cyl(g, barkM('#5b4636'), .02, .02, .3, 0, .38, 0, 6); blob(g, leafM(m[1].color.getStyle()), 0, h - w / 2 * .95, 0, w / 2 * .95); });
+  I('spiralTuja', 'Spiral tuja (saksılı)', 'agac', .6, .6, 1.8, [Pt('#b8653f'), LF('#2d5a2b')], (g, o) => { const { w, h, m } = o, L = leafM(m[1].color.getStyle()); potBase(g, m[0], w / 2 * .75, .45); for (let i = 0; i < 4; i++) { const r = w / 2 * (1 - i * .2); blob(g, L, 0, .55 + i * (h - .65) / 4 + r * .3, 0, r, r * .55, r); } });
+  I('gul', 'Gül fidanı', 'agac', .7, .7, .9, [LF('#3c6b35'), Cl('#c0392b', 'Çiçek')], (g, o) => {
+    const { w, h, m } = o; crown(g, leafM(m[0].color.getStyle()), 0, h * .5, 0, w / 2, 5, 61, 1.1); const R = rnd(4);
+    for (let i = 0; i < 16; i++) { const a = R() * PI * 2, e = (R() - .2) * 1.3; sph(g, m[1], .045, Math.cos(a) * Math.cos(e) * w * .48, h * .5 + Math.sin(e) * h * .45, Math.sin(a) * Math.cos(e) * w * .48); }
+  });
+  I('lavanta', 'Lavanta tarhı', 'agac', 1.2, .5, .55, [Cl('#7d5ba6', 'Çiçek')], (g, o) => {
+    const { w, d, h, m } = o, L = leafM('#7d9473'), n = Math.max(2, Math.round(w / .3)), R = rnd(8);
+    for (let i = 0; i < n; i++) { const x = -w / 2 + (i + .5) * w / n; blob(g, L, x, h * .25, 0, w / n * .5, h * .25, d * .45); for (let j = 0; j < 9; j++) blob(g, m[0], x + (R() - .5) * w / n * .8, h * .55 + R() * h * .35, (R() - .5) * d * .7, .02, .07, .02); }
+  });
+  I('ortanca', 'Ortanca', 'agac', .9, .9, .9, [Cl('#7a9ad9', 'Çiçek')], (g, o) => {
+    const { w, h, m } = o; crown(g, leafM('#3f7a3a'), 0, h * .45, 0, w / 2, 5, 71, 1); const R = rnd(14);
+    for (let i = 0; i < 10; i++) { const a = R() * PI * 2, e = R() * 1.1; blob(g, m[0], Math.cos(a) * Math.cos(e) * w * .42, h * .45 + Math.sin(e) * h * .45, Math.sin(a) * Math.cos(e) * w * .42, .11); }
+  });
+  I('cicekTarh', 'Çiçek tarhı (karışık)', 'agac', 1.6, .8, .45, [St('#b9b2a6', 'Kenar')], (g, o) => {
+    const { w, d, h, m } = o; box(g, m[0], w, .22, .08, 0, 0, d / 2 - .04); box(g, m[0], w, .22, .08, 0, 0, -d / 2 + .04); box(g, m[0], .08, .22, d, w / 2 - .04, 0, 0); box(g, m[0], .08, .22, d, -w / 2 + .04, 0, 0);
+    box(g, mat('p', '#4a3524', { roughness: 1 }), w - .16, .18, d - .16, 0, 0, 0); const R = rnd(3), C = ['#c0392b', '#f1c40f', '#e67e22', '#ffffff', '#9b59b6', '#e88fb0'];
+    for (let i = 0; i < Math.round(w * d * 40); i++) { const x = (R() - .5) * (w - .25), z = (R() - .5) * (d - .25); blob(g, leafM('#3f7a3a'), x, .22, z, .06, .08, .06); sph(g, mat('col', C[i % 6]), .03, x, .22 + .05 + R() * (h - .3), z); }
+  });
+  I('bambu', 'Bambu kümesi', 'agac', .8, .8, 2.6, [LF('#8fae4a', 'Gövde')], (g, o) => {
+    const { w, h, m } = o, R = rnd(17), L = leafM('#5d8a3e');
+    for (let i = 0; i < 12; i++) { const a = R() * PI * 2, d = R() * w * .35, x = Math.cos(a) * d, z = Math.sin(a) * d, hh = h * (.7 + R() * .3); const s = cyl(g, m[0], .015, .02, hh, x, 0, z, 6); s.rotation.set((R() - .5) * .12, 0, (R() - .5) * .12); for (let j = 0; j < 3; j++) blob(g, L, x + (R() - .5) * .3, hh * (.6 + j * .14), z + (R() - .5) * .3, .16, .03, .06); }
+  });
+  I('sarmasik', 'Duvar sarmaşığı', 'agac', 1.6, .12, 2.2, [LF('#3f6f35')], (g, o) => {
+    const { w, h, m } = o, L = leafM(m[0].color.getStyle()), R = rnd(23);
+    for (let i = 0; i < Math.round(w * h * 22); i++) { const y = Math.pow(R(), .7) * h, sp = w * (.25 + .75 * (1 - y / h * .4)); blob(g, L, (R() - .5) * sp, y, .02 + R() * .05, .07 + R() * .05, .07, .02); }
+  }, { fl: 'w' });
+  I('cimAlan', 'Çim parçası (rulo çim)', 'agac', 2, 2, .03, [LF('#5d8c3c', 'Çim')], (g, o) => { box(g, leafM(o.m[0].color.getStyle()), o.w, .03, o.d, 0, 0, 0); }, { fl: 'f' });
+
+  // --- Citler & kapilar (genisligi olculerden uzatilabilir) ---
+  const posts = (w, step) => { const n = Math.max(1, Math.ceil(w / step)); return Array.from({ length: n + 1 }, (_, i) => -w / 2 + i * w / n); };
+  I('citAhsap', 'Ahşap bahçe çiti (yatay)', 'bahce', 2, .08, 1.0, [Wd('#8a6240')], (g, o) => {
+    const { w, h, m } = o; for (const x of posts(w, 1.8)) box(g, m[0], .09, h, .09, x, 0, 0);
+    const n = Math.max(3, Math.round(h / .17)); for (let i = 0; i < n; i++) box(g, m[0], w, h / n - .03, .025, 0, .05 + i * (h - .05) / n, .055);
+  });
+  I('citCubuk', 'Çubuklu çit (beyaz)', 'bahce', 2, .06, .9, [Wd('#f2f0ea')], (g, o) => {
+    const { w, h, m } = o; for (const x of posts(w, 2)) box(g, m[0], .08, h + .05, .08, x, 0, 0);
+    for (const y of [h * .25, h * .7]) box(g, m[0], w, .07, .025, 0, y, .04);
+    const n = Math.floor(w / .14); for (let i = 0; i < n; i++) { const x = -w / 2 + .07 + i * w / n; box(g, m[0], .08, h - .08, .02, x, .03, .065); cyl(g, m[0], 0, .057, .08, x, h - .05, .065, 4).rotation.y = PI / 4; }
+  });
+  I('citFerforje', 'Ferforje metal çit', 'bahce', 2, .05, 1.2, [Mt('#2a2a2a')], (g, o) => {
+    const { w, h, m } = o; for (const x of posts(w, 2.2)) { box(g, m[0], .07, h + .05, .07, x, 0, 0); sph(g, m[0], .05, x, h + .09, 0); }
+    for (const y of [.1, h - .12]) box(g, m[0], w, .03, .03, 0, y, 0);
+    const n = Math.floor(w / .12); for (let i = 0; i < n; i++) { const x = -w / 2 + .06 + i * w / n; cyl(g, m[0], .008, .008, h - .05, x, .05, 0, 6); cyl(g, m[0], 0, .02, .07, x, h, 0, 4); }
+  });
+  I('citPanel', 'Panel tel çit', 'bahce', 2.5, .05, 1.5, [Mt('#2f5a3a')], (g, o) => {
+    const { w, h, m } = o; for (const x of posts(w, 2.5)) box(g, m[0], .06, h + .05, .04, x, 0, 0);
+    const n = Math.floor(w / .2); for (let i = 0; i <= n; i++) box(g, m[0], .006, h - .04, .006, -w / 2 + i * w / n, .02, .02);
+    const k = Math.round(h / .2); for (let j = 0; j <= k; j++) box(g, m[0], w, .006, .006, 0, .02 + j * (h - .05) / k, .025);
+  });
+  I('citDuvar', 'Bahçe duvarı (taş + demir)', 'bahce', 2.5, .3, 1.7, [St('#b9b2a6', 'Duvar'), Mt('#2a2a2a', 'Demir')], (g, o) => {
+    const { w, d, h, m } = o; box(g, m[0], w, .6, d, 0, 0, 0); box(g, m[0], w + .04, .06, d + .06, 0, .6, 0);
+    for (const x of posts(w, 2.5)) { box(g, m[0], .38, h, .38, x, 0, 0); box(g, m[0], .44, .06, .44, x, h, 0); }
+    const n = Math.floor(w / .13); for (let i = 0; i < n; i++) cyl(g, m[1], .009, .009, h - .72, -w / 2 + .07 + i * w / n, .66, 0, 6);
+    box(g, m[1], w, .03, .03, 0, h - .12, 0);
+  });
+  I('citKompozit', 'Kompozit çit (antrasit)', 'bahce', 1.8, .08, 1.8, [Lm('#3b3f45', 'Lata'), Mt('#2a2a2a', 'Dikme')], (g, o) => {
+    const { w, h, m } = o; for (const x of posts(w, 1.8)) box(g, m[1], .07, h, .07, x, 0, 0);
+    const n = Math.round(h / .15); for (let i = 0; i < n; i++) box(g, m[0], w - .02, h / n - .012, .02, 0, i * h / n, 0);
+  });
+  I('citBambu', 'Bambu / hasır paravan çit', 'bahce', 1.8, .05, 1.8, [Wd('#c9a46a')], (g, o) => {
+    const { w, h, m } = o; const n = Math.floor(w / .035); for (let i = 0; i < n; i++) cyl(g, m[0], .016, .016, h, -w / 2 + .017 + i * w / n, 0, 0, 6);
+    for (const y of [.25, h - .3]) box(g, mat('wood', '#6b4a33'), w, .03, .05, 0, y, 0);
+  });
+  I('bahceKapi', 'Bahçe kapısı (ahşap)', 'bahce', 1.1, .1, 1.2, [Wd('#8a6240'), Mt('#2a2a2a', 'Menteşe')], (g, o) => {
+    const { w, h, m } = o; for (const s of [-1, 1]) box(g, m[0], .1, h + .15, .1, s * (w / 2 - .05), 0, 0);
+    const lw = w - .14; const n = Math.floor(lw / .11); for (let i = 0; i < n; i++) box(g, m[0], .09, h - .12, .025, -lw / 2 + .055 + i * lw / n, .08, .03);
+    for (const y of [.2, h - .25]) box(g, m[0], lw, .08, .03, 0, y, .06); const b = box(g, m[0], Math.hypot(lw, h - .45), .07, .03, 0, 0, .06); b.position.y = h / 2 - .05; b.rotation.z = Math.atan2(h - .45, lw);
+    box(g, m[1], .08, .04, .04, lw / 2 - .1, h * .6, .09);
+  });
+  I('bahceKapiCift', 'Araç kapısı (çift kanat)', 'bahce', 3.6, .1, 1.6, [Mt('#2a2a2a')], (g, o) => {
+    const { w, h, m } = o; for (const s of [-1, 1]) box(g, m[0], .14, h + .2, .14, s * (w / 2 - .07), 0, 0);
+    const lw = w - .3; box(g, m[0], lw, .05, .04, 0, .1, 0); box(g, m[0], .04, h - .1, .04, 0, .1, 0);
+    for (let i = 0; i <= 2; i++) box(g, m[0], lw, .04, .04, 0, .1 + i * (h - .15) / 2, 0);
+    const n = Math.floor(lw / .12); for (let i = 0; i < n; i++) { const x = -lw / 2 + .06 + i * lw / n; const hh = h - .1 - Math.abs(Math.sin((x + lw / 2) / (lw / 2) * PI / 2 * 2)) * .0; cyl(g, m[0], .01, .01, hh, x, .1, 0, 6); }
+  });
+
+  // --- Bahce yapilari ---
+  I('pergola', 'Pergola (ahşap)', 'bahce', 3, 3, 2.5, [Wd('#a8774a')], (g, o) => {
+    const { w, d, h, m } = o; for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, m[0], .12, h, .12, sx * (w / 2 - .1), 0, sz * (d / 2 - .1));
+    for (const sz of [-1, 1]) box(g, m[0], w + .3, .2, .07, 0, h - .2, sz * (d / 2 - .1));
+    const n = Math.max(3, Math.round(w / .4)); for (let i = 0; i < n; i++) box(g, m[0], .05, .14, d + .3, -w / 2 + (i + .5) * w / n, h, 0);
+  });
+  I('pergolaBio', 'Bioklimatik pergola (alüminyum)', 'bahce', 4, 3, 2.6, [Mt('#3b3f45')], (g, o) => {
+    const { w, d, h, m } = o; for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, m[0], .15, h, .15, sx * (w / 2 - .08), 0, sz * (d / 2 - .08));
+    box(g, m[0], w, .22, .15, 0, h - .22, d / 2 - .08); box(g, m[0], w, .22, .15, 0, h - .22, -d / 2 + .08); box(g, m[0], .15, .22, d, w / 2 - .08, h - .22, 0); box(g, m[0], .15, .22, d, -w / 2 + .08, h - .22, 0);
+    const n = Math.round(w / .2); for (let i = 0; i < n; i++) { const b = box(g, mat('met', '#c9cbcc', { metalness: .4, roughness: .4 }), .17, .02, d - .3, -w / 2 + .15 + i * (w - .3) / n + .1, h - .12, 0); b.rotation.z = .5; }
+  });
+  I('cardak', 'Çardak (altıgen kameriye)', 'bahce', 3.2, 3.2, 3.1, [Wd('#8a6240'), ['Çatı', 'wood', '#5b3a2a']], (g, o) => {
+    const { w, d, h, m } = o, R = Math.min(w, d) / 2 - .1, P = [...Array(6)].map((_, i) => [Math.cos(i * PI / 3 + PI / 6) * R, Math.sin(i * PI / 3 + PI / 6) * R]);
+    cyl(g, m[0], R + .1, R + .1, .12, 0, 0, 0, 6).rotation.y = PI / 6 + PI / 2; for (const [x, z] of P) box(g, m[0], .1, h * .68, .1, x, .12, z);
+    for (let i = 0; i < 6; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % 6]; if (i === 1) continue; box(g, m[0], Math.hypot(x2 - x1, z2 - z1), .06, .05, (x1 + x2) / 2, .85, (z1 + z2) / 2, -Math.atan2(z2 - z1, x2 - x1)); box(g, m[0], Math.hypot(x2 - x1, z2 - z1), .05, .45, (x1 + x2) / 2 * .85, .42, (z1 + z2) / 2 * .85, -Math.atan2(z2 - z1, x2 - x1)); }
+    const rf = cyl(g, m[1], 0, R + .4, h * .3, 0, h * .7, 0, 6); rf.rotation.y = PI / 6 + PI / 2; cyl(g, m[1], .03, .06, .25, 0, h - .05, 0, 6);
+  });
+  I('kamelya', 'Kamelya (oturmalı çardak)', 'bahce', 3.2, 2.4, 2.8, [Wd('#a8774a'), ['Çatı', 'wood', '#6b3a2a'], Fb('#c9b48f', 'Minder')], (g, o) => {
+    const { w, d, h, m } = o, eh = h * .72; for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, m[0], .12, eh, .12, sx * (w / 2 - .1), 0, sz * (d / 2 - .1));
+    box(g, m[0], w, .1, d, 0, 0, 0); roof2(g, m[1], w, d, eh, Math.atan2(h - eh, d / 2 + .2), .2); gable(g, m[0], w - .2, d - .2, (h - eh) * .85, eh);
+    for (const s of [-1, 1]) { box(g, m[0], w - .4, .06, .45, 0, .45, s * (d / 2 - .35)); box(g, m[0], w - .4, .45, .05, 0, .5, s * (d / 2 - .13)); rbox(g, m[2], w - .5, .07, .4, 0, .51, s * (d / 2 - .35), .03); }
+    box(g, m[0], w * .5, .05, .7, 0, .72, 0); legs(g, m[0], w * .45, .6, .72, .05, .03, true);
+  });
+  I('depo', 'Bahçe kulübesi (alet deposu)', 'bahce', 2.2, 1.8, 2.3, [Wd('#7a5a3a', 'Duvar'), ['Çatı', 'wood', '#3b3f45'], Wd('#f2f0ea', 'Kapı')], (g, o) => {
+    const { w, d, h, m } = o, eh = h * .75; box(g, m[0], w, eh, d, 0, 0, 0); gable(g, m[0], w, d, h - eh - .05, eh);
+    roof2(g, m[1], w, d, eh, Math.atan2(h - eh, d / 2 + .15), .15); box(g, m[2], .9, 1.85, .03, 0, .05, d / 2 + .01);
+    box(g, mat('glass', '#cfe6ef'), .5, .4, .02, w / 2 - .45, 1.1, d / 2 + .01); box(g, mat('met', '#d9dde2'), .04, .12, .04, .35, 1, d / 2 + .04);
+  });
+  I('garajCatı', 'Araba gölgeliği (carport)', 'bahce', 3.2, 5.5, 2.5, [Mt('#3b3f45'), ['Çatı', 'p', '#cfd3d6']], (g, o) => {
+    const { w, d, h, m } = o; for (const sx of [-1, 1]) for (const z of [-d / 2 + .1, 0, d / 2 - .1]) box(g, m[0], .1, h, .1, sx * (w / 2 - .1), 0, z);
+    box(g, m[0], w, .15, d, 0, h - .15, 0); box(g, m[1], w + .2, .03, d + .2, 0, h, 0);
+  });
+  I('mangal', 'Tuğla barbekü (bacalı)', 'bahce', 1.8, .7, 2.1, [St('#a65a3a', 'Tuğla'), St('#8f8c87', 'Tezgah')], (g, o) => {
+    const { w, d, h, m } = o; box(g, m[0], w, .85, d, 0, 0, 0); box(g, m[1], w + .06, .06, d + .06, 0, .85, 0);
+    box(g, m[0], w * .5, .55, d, 0, .91, 0); box(g, blk(), w * .42, .45, .02, 0, .93, d / 2 + .001); for (let i = 0; i < 8; i++) box(g, mat('met', '#5b5e63'), .01, .01, d - .08, -w * .2 + i * w * .4 / 7, 1.05, 0);
+    const c = cyl(g, m[0], w * .12, w * .25, h - 1.46, 0, 1.46, 0, 4); c.rotation.y = PI / 4; c.scale.z = d / (w * .5) * 1.2; box(g, blk(), .5, .25, .2, -w * .3, .2, d / 2 - .08);
+  });
+  I('mangalKomur', 'Kömürlü mangal (ayaklı)', 'bahce', .8, .4, .85, [Mt('#2a2a2a')], (g, o) => {
+    const { w, d, h, m } = o; box(g, m[0], w, .18, d, 0, h - .18, 0); legs(g, m[0], w, d, h - .18, .04, .015, true);
+    for (let i = 0; i < 10; i++) box(g, mat('met', '#9a9a9a'), .006, .006, d - .02, -w / 2 + .05 + i * (w - .1) / 9, h + .005, 0); box(g, m[0], w - .1, .015, d - .05, 0, .2, 0);
+  });
+  I('havuz', 'Yüzme havuzu', 'bahce', 6, 3, .1, [St('#e8e2d4', 'Kenar taşı'), ['Su', 'p', '#3aa3c7']], (g, o) => {
+    const { w, d, m } = o, b = .3; box(g, m[0], w, .06, b, 0, 0, d / 2 - b / 2); box(g, m[0], w, .06, b, 0, 0, -d / 2 + b / 2); box(g, m[0], b, .06, d, w / 2 - b / 2, 0, 0); box(g, m[0], b, .06, d, -w / 2 + b / 2, 0, 0);
+    box(g, mat('p', '#2b7fa6'), w - b * 2, .005, d - b * 2, 0, 0, 0); box(g, mat('water', m[1].color.getStyle(), { transparent: true, opacity: .82, roughness: .04, metalness: .1 }), w - b * 2, .01, d - b * 2, 0, .035, 0);
+    const M = mat('met', '#d9dde2'); for (const s of [-1, 1]) { tor(g, M, .15, .015, w / 2 - b - .05 + .15, .2, s * .25, PI, 0, PI / 2, 0); cyl(g, M, .015, .015, .2, w / 2 - b - .05, 0, s * .25, 8); }
+  }, { fl: 'f' });
+  I('susHavuz', 'Süs havuzu (nilüferli)', 'bahce', 1.8, 1.8, .3, [St('#9a958c', 'Taş')], (g, o) => {
+    const { w, h, m } = o, r = w / 2; const ring = cyl(g, m[0], r, r + .05, h, 0, 0, 0, 24); ring.scale.z = o.d / w;
+    const wt = cyl(g, mat('water', '#2f6f73', { transparent: true, opacity: .85, roughness: .05 }), r - .12, r - .12, .01, 0, h + .002, 0, 24); wt.scale.z = o.d / w;
+    const R = rnd(2); for (let i = 0; i < 5; i++) { const a = R() * PI * 2, dd = R() * (r - .3); cyl(g, leafM('#4a7f35'), .1, .1, .01, Math.cos(a) * dd, h + .006, Math.sin(a) * dd * o.d / w, 10); if (i % 2) sph(g, mat('col', '#f2c6d6'), .04, Math.cos(a) * dd, h + .03, Math.sin(a) * dd * o.d / w); }
+  });
+  I('cesme', 'Bahçe çeşmesi (fıskiyeli)', 'bahce', 1.4, 1.4, 1.5, [St('#d8cfbf', 'Taş')], (g, o) => {
+    const { w, h, m } = o, W = mat('water', '#7fc6dd', { transparent: true, opacity: .7, roughness: .05 }); cyl(g, m[0], w / 2, w / 2 + .03, .4, 0, 0, 0, 24); cyl(g, W, w / 2 - .08, w / 2 - .08, .01, 0, .36, 0, 24);
+    cyl(g, m[0], .1, .14, h * .55, 0, .4, 0, 12); cyl(g, m[0], w * .25, w * .12, .15, 0, .4 + h * .5, 0, 18); cyl(g, W, w * .23, w * .23, .01, 0, .53 + h * .5, 0, 18);
+    cyl(g, m[0], .05, .07, h * .25, 0, .55 + h * .5, 0, 10); cyl(g, W, .01, .05, h - .55 - h * .5 - h * .25 + .05, 0, .55 + h * .75, 0, 8);
+  });
+  I('tasYolu', 'Basamak taşları (yol)', 'bahce', 2.4, .6, .04, [St('#a9a398', 'Taş')], (g, o) => {
+    const { w, d, m } = o, n = Math.max(2, Math.round(w / .55)), R = rnd(n); for (let i = 0; i < n; i++) { const c = cyl(g, m[0], .22, .23, .04, -w / 2 + (i + .5) * w / n, 0, (R() - .5) * (d - .45), 9); c.scale.set(1 + R() * .3, 1, .8 + R() * .3); c.rotation.y = R() * 3; }
+  }, { fl: 'f' });
+  I('sebzeTarh', 'Sebze tarhı (yükseltilmiş)', 'bahce', 2, 1, .4, [Wd('#8a6240')], (g, o) => {
+    const { w, d, h, m } = o; box(g, m[0], w, h, .05, 0, 0, d / 2 - .025); box(g, m[0], w, h, .05, 0, 0, -d / 2 + .025); box(g, m[0], .05, h, d, w / 2 - .025, 0, 0); box(g, m[0], .05, h, d, -w / 2 + .025, 0, 0);
+    box(g, mat('p', '#4a3524', { roughness: 1 }), w - .1, h - .05, d - .1, 0, 0, 0); const R = rnd(6), L = leafM('#4f8a35');
+    for (let r = 0; r < 3; r++) for (let i = 0; i < Math.floor(w / .25); i++) { blob(g, L, -w / 2 + .18 + i * .25, h + .04, -d / 2 + .2 + r * (d - .4) / 2, .08, .06 + R() * .05, .08); if ((i + r) % 3 === 0) sph(g, mat('col', '#c0392b'), .035, -w / 2 + .18 + i * .25 + .05, h + .05, -d / 2 + .2 + r * (d - .4) / 2 + .04); }
+  });
+  I('salincakBahce', 'Bahçe salıncağı (3 kişilik)', 'bahce', 2.1, 1.4, 2.0, [Mt('#3b3f45'), Fb('#e8dfcf', 'Minder'), Fb('#c99a2e', 'Tente')], (g, o) => {
+    const { w, d, h, m } = o; for (const s of [-1, 1]) for (const z of [-1, 1]) { const l = box(g, m[0], .05, h / Math.cos(.3), .05, s * (w / 2 - .05), 0, z * d * .25); l.rotation.x = -z * .3; l.position.y = h / 2 - .02; l.position.z = z * d * .23; }
+    box(g, m[0], w, .06, .06, 0, h - .06, 0); const sw = new T.Group(); g.add(sw); sw.position.y = .45;
+    for (const s of [-1, 1]) cyl(sw, m[0], .008, .008, h - .55, s * (w / 2 - .3), .05, 0, 6); rbox(sw, m[1], w - .5, .14, .55, 0, 0, .05, .05); const b = rbox(sw, m[1], w - .5, .55, .14, 0, .1, -.22, .05); b.rotation.x = -.15;
+    const t = box(g, m[2], w + .1, .03, d * .8, 0, h + .05, 0); t.rotation.x = .1;
+  });
+  I('hamak', 'Hamak (ayaklı)', 'bahce', 3.2, 1.1, 1.3, [Wd('#a8774a'), Fb('#e2c98d', 'Hamak')], (g, o) => {
+    const { w, d, h, m } = o; box(g, m[0], w * .7, .08, .1, 0, 0, 0); for (const s of [-1, 1]) { box(g, m[0], .1, .08, d, s * w * .33, 0, 0); const a = box(g, m[0], .08, h * 1.15, .08, 0, 0, 0); a.position.set(s * (w * .35 + h * .2), h * .55, 0); a.rotation.z = s * -.6; }
+    blob(g, m[1], 0, h * .55, 0, w * .32, .12, d * .32);
+  });
+  I('semsiye', 'Bahçe şemsiyesi', 'bahce', 2.7, 2.7, 2.4, [Fb('#f2ede3', 'Bez'), Mt('#2a2a2a', 'Direk')], (g, o) => {
+    const { w, h, m } = o; cyl(g, m[1], .25, .28, .06, 0, 0, 0, 16); cyl(g, m[1], .02, .02, h - .1, 0, 0, 0, 8);
+    cyl(g, mat('fab', m[0].color.getStyle(), { side: T.DoubleSide }), 0, w / 2, .45, 0, h - .5, 0, 8); cyl(g, m[1], .02, .02, .1, 0, h - .08, 0, 8);
+  });
+  I('semsiyeYan', 'Yandan direkli şemsiye (gölgelik)', 'bahce', 3, 3, 2.6, [Fb('#3b3f45', 'Bez'), Mt('#2a2a2a', 'Direk')], (g, o) => {
+    const { w, d, h, m } = o; box(g, m[1], .6, .1, .6, -w / 2 + .3, 0, -d / 2 + .3); const p = cyl(g, m[1], .03, .035, h, -w / 2 + .3, .1, -d / 2 + .3, 8);
+    const a = box(g, m[1], Math.hypot(w, d) * .5, .04, .04, 0, 0, 0); a.position.set(-w * .1, h, -d * .1); a.rotation.y = -PI / 4;
+    const c = cyl(g, mat('fab', m[0].color.getStyle(), { side: T.DoubleSide }), 0, Math.min(w, d) / 2, .4, 0, h - .3, 0, 4); c.rotation.y = PI / 4;
+  });
+  I('bahceMasa', 'Bahçe masası seti (6 kişilik)', 'bahce', 2.4, 2.0, .9, [Wd('#a8774a', 'Masa'), Mt('#2a2a2a', 'Sandalye'), Fb('#e8dfcf', 'Minder')], (g, o) => {
+    const { w, d, m } = o, tw = w - .5, td = Math.max(.8, d - 1.1); box(g, m[0], tw, .04, td, 0, .72, 0); legs(g, m[0], tw, td, .72, .08, .035, true);
+    const per = Math.max(1, Math.round(tw / .7)); for (const s of [-1, 1]) for (let i = 0; i < per; i++) { const x = -tw / 2 + (i + .5) * tw / per, z = s * (td / 2 + .3); const c = new T.Group(); g.add(c); c.position.set(x, 0, z); c.rotation.y = s > 0 ? PI : 0; legs(c, m[1], .46, .46, .44, .03, .012, true); box(c, m[1], .46, .03, .46, 0, .44, 0); rbox(c, m[2], .42, .05, .42, 0, .47, 0, .02); box(c, m[1], .46, .45, .03, 0, .47, -.22); }
+  });
+  I('kuyu', 'Dekoratif kuyu', 'bahce', 1.3, 1.3, 2.1, [St('#9a958c', 'Taş'), Wd('#6b4a33')], (g, o) => {
+    const { w, h, m } = o; cyl(g, m[0], w / 2 - .1, w / 2 - .05, .75, 0, 0, 0, 16); cyl(g, blk(), w / 2 - .25, w / 2 - .25, .01, 0, .72, 0, 16);
+    for (const s of [-1, 1]) box(g, m[1], .08, h * .72, .08, s * (w / 2 - .12), .5, 0); cylX(g, m[1], .04, w - .2, 0, 1.2, 0, 8); roof2(g, m[1], w - .1, .9, h * .72 + .3, .7, .05);
+    cyl(g, mat('wood', '#8a6240'), .1, .09, .15, .12, .95, 0, 10);
+  });
+  I('kopekKulube', 'Köpek kulübesi', 'bahce', .9, 1.1, 1.0, [Wd('#a8774a'), ['Çatı', 'wood', '#6b3a2a']], (g, o) => {
+    const { w, d, h, m } = o, eh = h * .62; box(g, m[0], w, eh, d, 0, 0, 0); gable(g, m[0], d, w, h - eh - .03, eh).rotation.y = PI / 2;
+    const p = Math.atan2(h - eh, w / 2 + .08); for (const s of [-1, 1]) { const r = box(g, m[1], (w / 2 + .1) / Math.cos(p), .04, d + .15, 0, 0, 0); r.position.set(s * (w / 4 + .02), eh + (h - eh) / 2 - .02, 0); r.rotation.z = -s * p; }
+    const dr = cyl(g, blk(), .2, .2, .02, 0, 0, d / 2 + .001, 16); dr.rotation.x = PI / 2; dr.position.y = .35; box(g, blk(), .4, .35, .02, 0, 0, d / 2 + .001);
+  });
+  I('araba', 'Otomobil', 'bahce', 1.8, 4.4, 1.45, [Cl('#2f3b5c', 'Renk')], (g, o) => {
+    const { w, d, h, m } = o, P = mat('app', m[0].color.getStyle(), { roughness: .25, metalness: .5 }), Gl = mat('glass', '#20282f', { opacity: .75 });
+    rbox(g, P, w, h * .42, d, 0, h * .14, 0, .12); rbox(g, Gl, w - .12, h * .36, d * .48, 0, h * .55, -d * .05, .1); rbox(g, P, w - .14, .05, d * .44, 0, h * .9, -d * .05, .03);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const t = cylX(g, mat('p', '#1a1a1a', { roughness: .9 }), h * .23, .24, sx * (w / 2 - .12), h * .23, sz * d * .32, 20); cylX(g, mat('met', '#c9cbcc'), h * .13, .25, sx * (w / 2 - .12), h * .23, sz * d * .32, 14); }
+    for (const sx of [-1, 1]) { box(g, mat('lamp', '#fff', { emissive: '#ffffff', emissiveIntensity: .4 }), .3, .08, .02, sx * (w / 2 - .25), h * .42, d / 2); box(g, mat('lamp', '#c0392b', { emissive: '#c0392b', emissiveIntensity: .5 }), .3, .08, .02, sx * (w / 2 - .25), h * .45, -d / 2); }
+  });
+  I('postaKutusu', 'Posta kutusu (direkli)', 'bahce', .4, .5, 1.25, [Mt('#2f5a3a')], (g, o) => { const { h, m } = o; cyl(g, mat('wood', '#6b4a33'), .04, .04, h - .25, 0, 0, 0, 8); box(g, m[0], .26, .18, .45, 0, h - .3, 0); cylZ(g, m[0], .13, .45, 0, h - .12, 0, 16); box(g, mat('col', '#c0392b'), .02, .18, .04, .14, h - .15, .15); });
+  I('kaydirak', 'Çocuk kaydırağı', 'bahce', .8, 2.6, 1.6, [Cl('#3a9ad9', 'Kaydırak'), Cl('#f1c40f', 'Merdiven')], (g, o) => {
+    const { w, d, h, m } = o; for (const s of [-1, 1]) { const r = box(g, m[1], .05, h * 1.15, .05, s * (w / 2 - .05), 0, 0); r.position.set(s * (w / 2 - .05), h * .55, -d / 2 + .25); r.rotation.x = .2; }
+    for (let i = 1; i < 5; i++) box(g, m[1], w - .1, .03, .06, 0, i * h / 5, -d / 2 + .38 - i * h / 5 * .2);
+    box(g, m[1], w, .05, .4, 0, h, -d / 2 + .5); const L = Math.hypot(d - .7, h); const s = box(g, m[0], w - .1, .04, L, 0, 0, 0); s.position.set(0, h / 2, .35 / 2 + (-d / 2 + .7 + d / 2) / 2 - .15); s.rotation.x = Math.atan2(h, d - .7);
+    for (const sx of [-1, 1]) { const e = box(g, m[0], .04, .12, L, 0, 0, 0); e.position.set(sx * (w / 2 - .07), h / 2 + .06, s.position.z); e.rotation.x = s.rotation.x; }
+  });
+  I('bahceAplik', 'Bahçe aydınlatma kazığı', 'bahce', .18, .18, .7, [Mt('#2a2a2a')], (g, o) => {
+    const { h, m } = o, on = o.o['Işık'] !== 'Kapalı'; cyl(g, m[0], .04, .05, h - .15, 0, 0, 0, 10); cyl(g, lampM(on), .07, .07, .12, 0, h - .15, 0, 12); cyl(g, m[0], .09, .09, .03, 0, h - .03, 0, 12);
+    g.userData.light = on ? [0, h - .1, 0, '#ffd6a0', .35] : null;
+  }, { l: 1, o: { 'Işık': ['Açık', 'Kapalı'] } });
+  I('bahceFener', 'Bahçe direk lambası (klasik)', 'bahce', .4, .4, 2.4, [Mt('#2a2a2a')], (g, o) => {
+    const { h, m } = o, on = o.o['Işık'] !== 'Kapalı'; cyl(g, m[0], .1, .13, .3, 0, 0, 0, 10); cyl(g, m[0], .035, .045, h - .7, 0, .3, 0, 10);
+    cyl(g, m[0], .05, .13, .06, 0, h - .42, 0, 8); cyl(g, lampM(on), .1, .08, .28, 0, h - .36, 0, 8); cyl(g, m[0], .02, .16, .12, 0, h - .1, 0, 8);
+    g.userData.light = on ? [0, h - .25, 0, '#ffd6a0', .55] : null;
+  }, { l: 1, o: { 'Işık': ['Açık', 'Kapalı'] } });
+  I('trambolin', 'Trambolin', 'bahce', 3, 3, .8, [Cl('#2f5a3a', 'Kenar')], (g, o) => {
+    const { w, h, m } = o, r = w / 2; cyl(g, mat('p', '#1a1a1a'), r - .2, r - .2, .01, 0, h - .05, 0, 24); tor(g, m[0], r - .1, .07, 0, h - .04, 0, PI * 2, PI / 2);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; cyl(g, mat('met', '#b9bec4'), .025, .025, h - .05, Math.cos(a) * (r - .1), 0, Math.sin(a) * (r - .1), 8); }
+  });
+
+  // --- Kis bahcesi ---
+  const RT = (c = '#b08850') => ['Rattan', 'wood', c];
+  function rattanSofa(g, o) {
+    const { w, d, h, m } = o, Rm = mat('wood', m[0].color.getStyle(), { roughness: 1 }); rbox(g, Rm, w, .36, d, 0, .04, 0, .05); legs(g, Rm, w, d, .05, .05, .025);
+    rbox(g, Rm, w, h - .04, .12, 0, .04, -d / 2 + .06, .05); for (const s of [-1, 1]) rbox(g, Rm, .12, h * .78, d, s * (w / 2 - .06), .04, 0, .05);
+    const n = Math.max(1, Math.round((w - .24) / .7)), cw = (w - .24) / n; for (let i = 0; i < n; i++) { rbox(g, m[1], cw - .02, .12, d - .2, -w / 2 + .12 + cw * (i + .5), .4, .05, .05); const b = rbox(g, m[1], cw - .05, .4, .13, -w / 2 + .12 + cw * (i + .5), .48, -d / 2 + .2, .06); b.rotation.x = -.15; }
+  }
+  I('kbKanepe', 'Rattan kanepe (kış bahçesi)', 'kisbahce', 2.0, .85, .8, [RT(), Fb('#e8dfcf', 'Minder')], rattanSofa);
+  I('kbKoltuk', 'Rattan koltuk', 'kisbahce', .85, .8, .8, [RT(), Fb('#e8dfcf', 'Minder')], rattanSofa);
+  I('kbKoseTakim', 'Rattan köşe takımı (L)', 'kisbahce', 2.4, 2.0, .8, [RT('#5b5048'), Fb('#cfd3d6', 'Minder')], (g, o) => {
+    const { w, d, m } = o; const a = new T.Group(); g.add(a); a.position.z = -d / 2 + .425; rattanSofa(a, { w, d: .85, h: .8, m }); const b = new T.Group(); g.add(b); b.position.set(-w / 2 + .425, 0, .425); b.rotation.y = PI / 2; rattanSofa(b, { w: d - .85, d: .85, h: .8, m });
+    box(g, mat('wood', m[0].color.getStyle(), { roughness: 1 }), .9, .35, .6, .3, 0, .4); box(g, mat('glass', '#cfe6ef'), .9, .01, .6, .3, .36, .4);
+  });
+  I('kbSehpa', 'Rattan sehpa (cam üstlü)', 'kisbahce', .9, .6, .4, [RT()], (g, o) => { const { w, d, h, m } = o; rbox(g, mat('wood', m[0].color.getStyle(), { roughness: 1 }), w, h - .02, d, 0, 0, 0, .04); box(g, mat('glass', '#cfe6ef', { opacity: .4 }), w, .01, d, 0, h - .01, 0); }, { fl: '' });
+  I('kbAsmaSaksi', 'Asma saksı (sarkan bitki)', 'kisbahce', .45, .45, .9, [Pt('#f0eeea'), LF('#4f8a35')], (g, o) => {
+    const { w, h, m } = o, L = leafM(m[1].color.getStyle()), r = w * .35; for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2, c = cyl(g, mat('fab', '#d9c7a0'), .004, .004, h * .55, Math.cos(a) * r * .5, h * .42, Math.sin(a) * r * .5, 4); c.rotation.set(Math.sin(a) * .25, 0, -Math.cos(a) * .25); }
+    sph(g, m[0], r, 0, h * .38, 0, 1, .8, 1); crown(g, L, 0, h * .45, 0, r * 1.05, 4, 81, .6); const R = rnd(81); for (let i = 0; i < 10; i++) { const a = R() * PI * 2; for (let j = 0; j < 4; j++) blob(g, L, Math.cos(a) * r * (1 + j * .05), h * .38 - j * .1 - R() * .05, Math.sin(a) * r * (1 + j * .05), .035, .05, .02); }
+  }, { fl: 'c' });
+  I('kbFicus', 'Saksıda ficus (büyük)', 'kisbahce', .8, .8, 2.0, [Pt('#3e4045'), LF('#2f5a2b')], (g, o) => { const { w, h, m } = o; potBase(g, m[0], w * .3, .5); cyl(g, barkM('#8a7357'), .025, .035, h * .5, 0, .48, 0, 8); crown(g, leafM(m[1].color.getStyle()), 0, h - w * .42, 0, w * .45, 8, 91, 1.1); });
+  I('kbStrelitzia', 'Saksıda starliçe (cennet kuşu)', 'kisbahce', .9, .9, 1.7, [Pt('#f0eeea'), LF('#3f6f35')], (g, o) => {
+    const { w, h, m } = o, L = leafM(m[1].color.getStyle()); potBase(g, m[0], w * .28, .45); const R = rnd(4);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2 + R() * .3, t = .25 + R() * .25, sl = (h - .5) * (.5 + R() * .3); const s = new T.Group(); g.add(s); s.position.y = .43; s.rotation.y = a; s.rotateX(t); cyl(s, mat('plant', '#5d7f3e'), .01, .012, sl, 0, 0, 0, 5); const lf = blob(s, L, 0, sl + .22, 0, .12, .25, .015); }
+  });
+  I('kbLimon', 'Saksıda limon ağacı', 'kisbahce', .8, .8, 1.7, [Pt('#b8653f'), LF('#3f7a3a')], (g, o) => {
+    const { w, h, m } = o, r = w * .42; potBase(g, m[0], w * .3, .45); cyl(g, barkM('#6b4a33'), .02, .03, h * .45, 0, .43, 0, 7); crown(g, leafM(m[1].color.getStyle()), 0, h - r, 0, r, 6, 95);
+    const R = rnd(95); for (let i = 0; i < 12; i++) { const a = R() * PI * 2, e = (R() - .4) * 1.2; sph(g, mat('col', '#f4d03f'), .035, Math.cos(a) * Math.cos(e) * r, h - r + Math.sin(e) * r * .8, Math.sin(a) * Math.cos(e) * r, 1, 1.25, 1); }
+  });
+  I('kbZeytin', 'Saksıda zeytin ağacı', 'kisbahce', .8, .8, 1.6, [Pt('#d8cfbf'), LF('#7d9473')], (g, o) => { const { w, h, m } = o; potBase(g, m[0], w * .32, .5); const t = cyl(g, barkM('#6e6256'), .025, .045, h * .45, 0, .48, 0, 7); t.rotation.z = .08; crown(g, leafM(m[1].color.getStyle()), .04, h - w * .38, 0, w * .4, 7, 97, .7); });
+  I('kbKaktus', 'Saksıda kaktüs (uzun)', 'kisbahce', .5, .5, 1.4, [Pt('#b8653f'), LF('#4f7a3a', 'Kaktüs')], (g, o) => { const { h, m } = o, K = leafM(m[1].color.getStyle()); potBase(g, m[0], .18, .3); cyl(g, K, .08, .09, h - .42, 0, .28, 0, 10); sph(g, K, .08, 0, h - .14, 0); for (const s of [-1, 1]) { cylX(g, K, .05, .14, s * .13, .7 + s * .1, 0, 8); cyl(g, K, .05, .05, .3, s * .19, .7 + s * .1, 0, 8); sph(g, K, .05, s * .19, 1 + s * .1, 0); } });
+  I('kbBitkiRaf', 'Merdiven tipi bitki rafı', 'kisbahce', 1.0, .5, 1.4, [Wd('#c49a6c'), Pt('#f0eeea')], (g, o) => {
+    const { w, d, h, m } = o; for (const s of [-1, 1]) { const l = box(g, m[0], .04, h * 1.05, .04, 0, 0, 0); l.position.set(s * (w / 2 - .02), h / 2, 0); l.rotation.x = .3; }
+    const R = rnd(33); for (let i = 0; i < 3; i++) { const y = .3 + i * (h - .35) / 2.2, z = d / 2 - .12 - i * .14; box(g, m[0], w, .025, .24, 0, y, z); for (let j = 0; j < 3; j++) { const x = -w / 2 + .17 + j * (w - .34) / 2; cyl(g, m[1], .07, .055, .12, x, y + .025, z, 12); crown(g, leafM(['#3f7a3a', '#5d8a3e', '#2d5a2b'][(i + j) % 3]), x, y + .2, z, .09, 3, i * 7 + j, 1); } }
+  });
+  I('kbDikeyBahce', 'Dikey bitki duvarı', 'kisbahce', 1.6, .15, 2.0, [Wd('#3b3f45', 'Çerçeve')], (g, o) => {
+    const { w, h, m } = o; box(g, m[0], w, h, .05, 0, 0, -.05); const R = rnd(41), C = ['#2d5a2b', '#3f7a3a', '#5d8a3e', '#6fa04a', '#4f7f3a'];
+    for (let i = 0; i < Math.round(w * h * 28); i++) blob(g, leafM(C[i % 5]), (R() - .5) * (w - .08), .05 + R() * (h - .1), .02 + R() * .04, .07 + R() * .05, .06 + R() * .04, .03);
+  }, { fl: 'w' });
+  I('kbSoba', 'Döküm soba (bacalı)', 'kisbahce', .55, .5, 2.4, [Mt('#1f1f21')], (g, o) => {
+    const { w, d, h, m } = o; legs(g, m[0], w, d, .15, .05, .025); rbox(g, m[0], w, .65, d, 0, .15, 0, .03); box(g, mat('glass', '#ff8a3d', { emissive: '#ff6a1a', emissiveIntensity: .8, opacity: .8 }), w * .55, .3, .01, 0, .3, d / 2 + .002);
+    cyl(g, m[0], .07, .07, h - .8, 0, .8, -d * .15, 14); g.userData.light = [0, .45, d / 2 + .2, '#ff9a4a', .35];
+  }, { l: 1 });
+  I('kbSera', 'Mini sera dolabı (camlı)', 'kisbahce', .8, .5, 1.6, [Mt('#2a2a2a')], (g, o) => {
+    const { w, d, h, m } = o; box(g, mat('glass', '#d5eef5'), w, h, d, 0, 0, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, m[0], .025, h, .025, sx * (w / 2 - .012), 0, sz * (d / 2 - .012));
+    for (let i = 0; i < 3; i++) { const y = .15 + i * h / 3.2; box(g, m[0], w - .02, .015, d - .02, 0, y, 0); for (let j = 0; j < 3; j++) { cyl(g, mat('pot', '#b8653f'), .06, .045, .1, -w / 2 + .15 + j * (w - .3) / 2, y + .015, 0, 10); crown(g, leafM('#4f8a35'), -w / 2 + .15 + j * (w - .3) / 2, y + .18, 0, .08, 3, i * 9 + j, 1); } }
+  }, { fl: 'w' });
+  I('kbSalincak', 'Rattan asma koltuk (tavandan)', 'kisbahce', .9, .8, 1.9, [RT('#c9a46a'), Fb('#f4f4f2', 'Minder')], (g, o) => {
+    const { h, m } = o, Rm = mat('wood', m[0].color.getStyle(), { roughness: 1 }); cyl(g, mat('met', '#2a2a2a'), .01, .01, h * .45, 0, h * .55, 0, 6);
+    const e = sph(g, Rm, .45, 0, .75, 0, 1, 1.25, .95); e.material = mat('wood', m[0].color.getStyle(), { roughness: 1, side: T.DoubleSide }); rbox(g, m[1], .6, .12, .5, 0, .35, .08, .05);
+  }, { fl: 'c' });
+
   // Gercek modeli olan turlerin basit (kodla cizilmis) karsiliklarini katalogdan cikar
   const DROP = 'kanepe2 chester iskandinav kadife berjer tekli tvkoltuk sallanan armut puf puf2 sehpa sehpaMermer sehpaCam zigon yansehpa masaYuv sandalye sandalyeD sandalyeM monstera areka zeytin kaucuk kaktus cicek vazo saksi saat mumluk caydanlik meyve kedi kosu'.split(' ');
   for (let i = L.length - 1; i >= 0; i--) if (DROP.includes(L[i].id)) L.splice(i, 1);
@@ -603,7 +996,7 @@
   L.sort((a, b) => (a.glb ? 0 : 1) - (b.glb ? 0 : 1));
   PAL.tint = [['Orijinal', '#ffffff'], ['Sıcak', '#ffe9d2'], ['Soğuk', '#dde8ff'], ['Koyu', '#8a8a8a'], ['Kırmızı', '#ffb3a8'], ['Yeşil', '#c9e8c0'], ['Mavi', '#b8cdf2'], ['Altın', '#ffe2a0']];
 
-  YV.CATS = [['salon', 'Oturma'], ['tv', 'TV & dolap'], ['yemek', 'Yemek'], ['yatak', 'Yatak & çalışma'], ['mutfak', 'Mutfak'], ['banyo', 'Banyo'], ['isik', 'Aydınlatma'], ['dekor', 'Dekor & bitki'], ['antre', 'Antre & balkon'], ['diger', 'Diğer']];
+  YV.CATS = [['salon', 'Oturma'], ['tv', 'TV & dolap'], ['yemek', 'Yemek'], ['yatak', 'Yatak & çalışma'], ['mutfak', 'Mutfak'], ['banyo', 'Banyo'], ['isik', 'Aydınlatma'], ['dekor', 'Dekor & bitki'], ['antre', 'Antre & balkon'], ['bahce', 'Bahçe & çit'], ['agac', 'Ağaç & bitki'], ['kisbahce', 'Kış bahçesi'], ['diger', 'Diğer']];
   YV.ITEMS = L; YV.byId = Object.fromEntries(L.map(x => [x.id, x]));
   YV.FAUCETS = FAUCETS;
 })();

@@ -6,20 +6,22 @@
   const $ = s => document.querySelector(s);
   const TYPES = [
     ['salon', 'Salon', 5, 4], ['yatak', 'Yatak odası', 3.6, 3.4], ['mutfak', 'Mutfak', 3, 2.6], ['banyo', 'Banyo', 2.4, 2],
-    ['antre', 'Antre', 2, 2], ['koridor', 'Koridor', 1.4, 4], ['balkon', 'Balkon', 3.6, 1.4], ['kiler', 'Kiler', 1.4, 1.4], ['bahce', 'Bahçe', 6, 5]
+    ['antre', 'Antre', 2, 2], ['koridor', 'Koridor', 1.4, 4], ['balkon', 'Balkon', 3.6, 1.4], ['kiler', 'Kiler', 1.4, 1.4], ['bahce', 'Bahçe', 6, 5],
+    ['calisma', 'Çalışma odası', 3, 3], ['cocuk', 'Çocuk odası', 3.4, 3.2], ['yemek', 'Yemek odası', 3.6, 3.4], ['giyinme', 'Giyinme odası', 2, 2],
+    ['wc', 'Misafir WC', 1.4, 1.6], ['camasir', 'Çamaşır odası', 1.8, 1.6], ['kisbahce', 'Kış bahçesi', 4, 3], ['garaj', 'Garaj', 3.4, 6], ['teras', 'Teras', 4, 3]
   ];
   const TN = Object.fromEntries(TYPES.map(t => [t[0], t[1]]));
   const FK = [
     ['in', 'Kapı', .9], ['dbl', 'Çift kapı', 1.4], ['open', 'Kapısız geçiş', 1.2],
-    ['win', 'Pencere', 1.4], ['glass', 'Balkon kapısı', 1.6], ['main', 'Giriş kapısı', 1]
+    ['win', 'Pencere', 1.4], ['glass', 'Balkon kapısı', 1.6], ['main', 'Giriş kapısı', 1], ['garaj', 'Garaj kapısı', 2.6]
   ];
   const FN = Object.fromEntries(FK.map(f => [f[0], f[1]])), FW = Object.fromEntries(FK.map(f => [f[0], f[2]]));
-  const FC = { in: '#b9824f', dbl: '#b9824f', glass: '#5aa9e6', main: '#ff6a3d', open: '#9aa7bd', win: '#5aa9e6' };
+  const FC = { in: '#b9824f', dbl: '#b9824f', glass: '#5aa9e6', main: '#ff6a3d', open: '#9aa7bd', win: '#5aa9e6', garaj: '#6b7280' };
   const GRID = .05, eq = (a, b) => Math.abs(a - b) < .011, r2 = v => Math.round(v * 100) / 100, sn = v => r2(Math.round(v / GRID) * GRID);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const fmt = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
 
-  let placeK = null, P = null, sel = null, hist = [], hi = 0, V = { s: 60, vx: -1, vy: -1 }, svg, root, op = null, ptrs = new Map(), pinch = null, saveT, built = false, menu = null;
+  let movingSt = null, placeK = null, P = null, sel = null, hist = [], hi = 0, V = { s: 60, vx: -1, vy: -1 }, svg, root, op = null, ptrs = new Map(), pinch = null, saveT, built = false, menu = null;
   const api = () => window.YVAPI;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -50,7 +52,7 @@
     const o = {
       r: P.rooms.map(r => { const m = mainOf(r), a = [r.id, m.n, m.t, r2(r.x), r2(r.z), r2(r.w), r2(r.d)]; if (r.g) a.push(r.g); return a; }),
       c: P.cols.filter(c => !c.st).map(c => [r2(c.x), r2(c.z), r2(c.w), r2(c.d)]),
-      s: P.cols.filter(c => c.st).map(c => [r2(c.x), r2(c.z), r2(c.w), r2(c.d), c.st]),
+      s: P.cols.filter(c => c.st).map(c => c.sp ? [r2(c.x), r2(c.z), r2(c.w), r2(c.d), c.st, 'spiral'] : [r2(c.x), r2(c.z), r2(c.w), r2(c.d), c.st]),
       d: ok.filter(f => f.k !== 'open' && f.k !== 'win').map(f => [r2(f.x), r2(f.z), f.ax, r2(f.w), f.k]),
       o: sharedSegs().map(s => s.map(r2)).concat(ok.filter(f => f.k === 'open').map(f => f.ax === 'x' ? [r2(f.x - f.w / 2), r2(f.z), r2(f.x + f.w / 2), r2(f.z)] : [r2(f.x), r2(f.z - f.w / 2), r2(f.x), r2(f.z + f.w / 2)])),
       w: ok.filter(f => f.k === 'win').map(f => [r2(f.x), r2(f.z), f.ax, r2(f.w)])
@@ -73,7 +75,7 @@
     const rooms = (c.r || []).map(r => { const o = { id: r[0], n: r[1], t: r[2], x: r[3], z: r[4], w: r[5], d: r[6] }; if (r[7]) o.g = r[7]; return o; });
     const tmp = P; P = { rooms }; const ss = sharedSegs().map(s => s.map(r2).join(',')); P = tmp;
     const f2 = f.filter(x => x.k !== 'open' || !ss.includes((x.ax === 'x' ? [r2(x.x - x.w / 2), x.z, r2(x.x + x.w / 2), x.z] : [x.x, r2(x.z - x.w / 2), x.x, r2(x.z + x.w / 2)]).map(r2).join(',')));
-    const cols = (c.c || []).map(k => ({ x: k[0], z: k[1], w: k[2], d: k[3] })).concat((c.s || []).map(k => ({ x: k[0], z: k[1], w: k[2], d: k[3], st: k[4] || 'N' })));
+    const cols = (c.c || []).map(k => ({ x: k[0], z: k[1], w: k[2], d: k[3] })).concat((c.s || []).map(k => ({ x: k[0], z: k[1], w: k[2], d: k[3], sp: k[5] === 'spiral' ? 1 : undefined, st: k[4] || 'N' })));
     return { rooms, f: f2, cols };
   }
   function fromRec(c) {
@@ -158,7 +160,13 @@
       for (const r of lo.rooms) g += `<rect x="${r.x}" y="${r.z}" width="${r.w}" height="${r.d}" fill="none" stroke="#7c879c" stroke-width="${1.5 * px}" stroke-dasharray="${5 * px} ${4 * px}" opacity=".8" pointer-events="none"/>`;
       for (const s of lo.cols.filter(c => c.st)) g += `<rect x="${s.x}" y="${s.z}" width="${s.w}" height="${s.d}" fill="#2b2a28" opacity=".55"/><text x="${s.x + s.w / 2}" y="${s.z + s.d / 2}" font-size="${Math.min(11 * px, s.w * .22)}" class="mt" fill="#fff" style="fill:#fff">Merdiven boşluğu</text>`;
     }
-    for (const c of P.cols.filter(c => c.st)) {
+    for (const c of P.cols.filter(c => c.st && c.sp)) {
+      const on = sel && sel.c === c, cx = c.x + c.w / 2, cz = c.z + c.d / 2, r = Math.min(c.w, c.d) / 2;
+      g += `<circle cx="${cx}" cy="${cz}" r="${r}" fill="#dcc6a6" stroke="${on ? '#ff6a3d' : '#6b4a33'}" stroke-width="${(on ? 3 : 1.5) * px}"/>`;
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g += `<line x1="${cx}" y1="${cz}" x2="${cx + Math.cos(a) * r}" y2="${cz + Math.sin(a) * r}" stroke="#8a6a4a" stroke-width="${px}"/>`; }
+      g += `<circle cx="${cx}" cy="${cz}" r="${r * .12}" fill="#1f2b4d"/><path d="M${cx + r * .6} ${cz} A${r * .6} ${r * .6} 0 1 1 ${cx} ${cz - r * .6}" stroke="#1f2b4d" stroke-width="${2.5 * px}" fill="none"/>`;
+    }
+    for (const c of P.cols.filter(c => c.st && !c.sp)) {
       const on = sel && sel.c === c, along = c.st === 'N' || c.st === 'S', n = 10;
       g += `<rect x="${c.x}" y="${c.z}" width="${c.w}" height="${c.d}" fill="#dcc6a6" stroke="${on ? '#ff6a3d' : '#6b4a33'}" stroke-width="${(on ? 3 : 1.5) * px}"/>`;
       for (let k = 1; k < n; k++) g += along ? `<line x1="${c.x}" x2="${c.x + c.w}" y1="${c.z + c.d * k / n}" y2="${c.z + c.d * k / n}" stroke="#8a6a4a" stroke-width="${px}"/>` : `<line y1="${c.z}" y2="${c.z + c.d}" x1="${c.x + c.w * k / n}" x2="${c.x + c.w * k / n}" stroke="#8a6a4a" stroke-width="${px}"/>`;
@@ -291,6 +299,19 @@
     if (s === 'E') c.w = r2(Math.max(.1, v - c.x)); else if (s === 'W') { const x1 = c.x + c.w; c.x = Math.min(v, x1 - .1); c.w = r2(x1 - c.x); }
     else if (s === 'S') c.d = r2(Math.max(.1, v - c.z)); else { const z1 = c.z + c.d; c.z = Math.min(v, z1 - .1); c.d = r2(z1 - c.z); }
   }
+  function placeStair(k, p) {
+    if (k === 'stmv') { const c = movingSt; movingSt = null; if (!c) return; c.x = sn(p.x - c.w / 2); c.z = sn(p.z - c.d / 2); sel = { c }; commit(); render(); panel(); toast('Merdiven taşındı'); return; }
+    const sp = k === 'spiral', w = sp ? 1.6 : 1, d = sp ? 1.6 : 3;
+    const c = { x: sn(p.x - w / 2), z: sn(p.z - d / 2), w, d, st: 'N' }; if (sp) c.sp = 1;
+    P.cols.push(c); sel = { c }; commit(); render(); panel();
+    toast(P.cur === P.floors.length - 1 ? 'Merdiven eklendi. Üst kat yok: üstteki “+ Kat ekle” ile kat aç, merdiven oraya çıkar.' : 'Merdiven eklendi. Üst katta aynı yerde boşluk açıldı.');
+  }
+  function stairPicker() {
+    const B2 = $('#peSheet');
+    B2.innerHTML = `<div class="pr"><b class="pf">Hangi merdiven?</b><button class="btn" id="peCancel">Vazgeç</button></div><div class="pt big"><button data-k="stair"><i style="background:#b58a5e"></i>Düz merdiven (1 × 3 m)</button><button data-k="spiral"><i style="background:#6b4a33;border-radius:50%"></i>Döner merdiven (Ø 1,6 m)</button></div><p class="pn">Seç, sonra planda merdivenin olacağı yere dokun.</p>`;
+    $('#peCancel').onclick = () => { setPlace(null); panel(); };
+    B2.querySelectorAll('.pt button').forEach(b => b.onclick = () => setPlace(b.dataset.k));
+  }
   function addCol(stair) {
     const r = sel && sel.r, W = svg.clientWidth, Hh = svg.clientHeight;
     const cx = r ? r.x + r.w / 2 : V.vx + W / 2 / V.s, cz = r ? r.z + r.d / 2 : V.vy + Hh / 2 / V.s;
@@ -301,11 +322,22 @@
   }
   function renderFloors() {
     const el = $('#peFl'); if (!el) return;
-    el.innerHTML = P.floors.map((f, i) => `<button data-i="${i}" class="${i === P.cur ? 'on' : ''}">${flName(i)}</button>`).reverse().join('') + '<button data-i="add" class="add">+ Kat</button>';
+    const n = P.floors.length, sub = i => n < 2 ? '' : i === 0 ? 'alt kat' : i === n - 1 ? 'üst kat' : 'ara kat';
+    el.innerHTML = P.floors.map((f, i) => `<button data-i="${i}" class="${i === P.cur ? 'on' : ''}"><b>${flName(i)}</b>${sub(i) ? '<small>' + sub(i) + '</small>' : ''}</button>`).join('') + '<button data-i="add" class="add"><b>+ Kat ekle</b></button>';
   }
   function switchFloor(i) { setPlace(null); sync(); load(i); sel = null; closeMenuP(); renderFloors(); render(); panel(); }
   function addFloor() {
+    const top = P.floors[P.floors.length - 1], hasSt = top.cols.some(c => c.st);
+    dlg('Yeni kat ekle', `<p>${flName(P.floors.length)} nasıl başlasın?</p>${hasSt ? '' : '<p class="pn">Not: Üst kata çıkmak için alttaki kata bir merdiven ekleyeceksin (“+ Merdiven”).</p>'}`, [['Vazgeç', null], ['Boş kat', () => addFloorK('bos')], ['Teras katı', () => addFloorK('teras')], ['Alttakinin kopyası', () => addFloorK('kopya')]]);
+  }
+  function addFloorK(kind) {
     sync(); const top = P.floors[P.floors.length - 1];
+    if (kind !== 'kopya') {
+      const rs = top.rooms.filter(r => r.t !== 'bahce'); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const r of rs) { x0 = Math.min(x0, r.x); x1 = Math.max(x1, r.x + r.w); z0 = Math.min(z0, r.z); z1 = Math.max(z1, r.z + r.d); }
+      const rooms = kind === 'teras' && rs.length ? [{ id: 'r' + Date.now().toString(36), n: 'Teras', t: 'teras', x: x0, z: z0, w: r2(x1 - x0), d: r2(z1 - z0) }] : [];
+      P.floors.push({ rooms, f: [], cols: [] }); load(P.floors.length - 1); sel = null; commit(); renderFloors(); render(); panel();
+      toast(kind === 'teras' ? 'Teras katı eklendi. İstersen içine oda çizebilirsin.' : flName(P.cur) + ' eklendi. Kesik çizgiler alttaki kat; “+ Oda ekle” ile odaları çiz.'); return;
+    }
     const rooms = top.rooms.filter(r => r.t !== 'bahce').map(r => ({ ...r })), f = top.f.filter(x => x.k === 'win').map(x => ({ ...x }));
     P.floors.push({ rooms, f, cols: [] }); load(P.floors.length - 1); sel = null; commit(); renderFloors(); render(); panel();
     toast(flName(P.cur) + ' eklendi: alttaki katın odaları kopyalandı. Değiştir, kapıları ekle; alt kata “+ Merdiven” koymayı unutma.');
@@ -411,6 +443,7 @@
     if (pinch) { if (ptrs.size < 2) pinch = null; op = null; return; }
     if (!op) return;
     const o = op; op = null;
+    if (placeK && !o.moved && (o.t === 'pend' || o.t === 'pan') && /^(stair|spiral|stmv)$/.test(placeK)) { const k = placeK; setPlace(null); placeStair(k, o.p0); return; }
     if (placeK && !o.moved && (o.t === 'pend' || o.t === 'pan')) {
       const h = hit(o.p0), k = placeK;
       if (h && h.wall) { setPlace(null); addFeat(k, h.wall); toast(FN[k] + ' eklendi. Sürükleyerek duvar boyunca kaydırabilirsin.'); } else toast('Duvarın üstüne dokun (odaların kenar çizgileri)');
@@ -451,11 +484,15 @@
     if (sel && sel.c && sel.c.st) {
       const c = sel.c;
       B.innerHTML = `<div class="pr"><b class="pf">Merdiven</b><button class="btn warn" id="peCDel">Sil</button><button class="btn dk" id="peOk" aria-label="Tamam">✓</button></div>
-        <div class="pt">${[['N', '↑ Yukarı'], ['S', '↓ Aşağı'], ['W', '← Sola'], ['E', '→ Sağa']].map(d => `<button data-d="${d[0]}" class="${d[0] === c.st ? 'on' : ''}">Çıkış ${d[1]}</button>`).join('')}</div>
+        <div class="pt"><button id="peStMv" class="on">📍 Yerini seç</button><button data-sp="0" class="${c.sp ? '' : 'on'}">Düz</button><button data-sp="1" class="${c.sp ? 'on' : ''}">Döner</button></div>
+        ${c.sp ? '' : `<div class="pt">${[['N', '↑ Yukarı'], ['S', '↓ Aşağı'], ['W', '← Sola'], ['E', '→ Sağa']].map(d => `<button data-d="${d[0]}" class="${d[0] === c.st ? 'on' : ''}">Çıkış ${d[1]}</button>`).join('')}</div>`}
         <div class="pr dims"><label>En <input id="peCW" type="number" inputmode="decimal" step="0.1" min="0.6" value="${c.w}"> m</label><label>Boy <input id="peCD" type="number" inputmode="decimal" step="0.1" min="1" value="${c.d}"> m</label></div>
         <p class="pn">Bu kattan üst kata çıkar; üst katta aynı yere merdiven boşluğu açılır. 3D'de merdivene dokununca kat değişir.</p>`;
       $('#peCDel').onclick = () => { P.cols = P.cols.filter(x => x !== c); sel = null; commit(); render(); panel(); };
       $('#peOk').onclick = () => { sel = null; render(); panel(); };
+
+      $('#peStMv').onclick = () => { movingSt = c; setPlace('stmv'); };
+      B.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { const sp = b.dataset.sp === '1'; if (!!c.sp === sp) return; const cx = c.x + c.w / 2, cz = c.z + c.d / 2; if (sp) { c.sp = 1; c.w = c.d = 1.6; } else { delete c.sp; const al = c.st === 'N' || c.st === 'S'; c.w = al ? 1 : 3; c.d = al ? 3 : 1; } c.x = sn(cx - c.w / 2); c.z = sn(cz - c.d / 2); commit(); render(); panel(); });
       B.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const was = c.st === 'N' || c.st === 'S', now = b.dataset.d === 'N' || b.dataset.d === 'S'; if (was !== now) { const t = c.w; c.w = c.d; c.d = t; } c.st = b.dataset.d; commit(); render(); panel(); });
       const cd = (k, el) => { const v = r2(parseFloat(String(el.value).replace(',', '.'))); if (v >= .5 && v <= 10) { c[k] = v; commit(); render(); } };
       $('#peCW').onchange = () => cd('w', $('#peCW')); $('#peCD').onchange = () => cd('d', $('#peCD'));
@@ -515,7 +552,7 @@
     } else {
       B.innerHTML = `<div class="pr"><button class="btn pri" id="peAdd">+ Oda ekle</button><button class="btn pri" id="peFeat">+ Kapı / Pencere</button><button class="btn" id="peCol">+ Kolon</button><button class="btn" id="peSt">+ Merdiven</button>${P.cur ? '<button class="btn warn" id="peFlDel">Katı sil</button>' : ''}<span class="pn">Odaya dokun: seç · sürükle: taşı · iki parmak: yakınlaştır</span></div>`;
       $('#peFeat').onclick = featPicker;
-      $('#peCol').onclick = () => addCol(false); $('#peSt').onclick = () => addCol(true); if ($('#peFlDel')) $('#peFlDel').onclick = delFloor;
+      $('#peCol').onclick = () => addCol(false); $('#peSt').onclick = stairPicker; if ($('#peFlDel')) $('#peFlDel').onclick = delFloor;
       $('#peAdd').onclick = () => {
         const B2 = $('#peSheet');
         B2.innerHTML = `<div class="pr"><b class="pf">Hangi oda?</b><button class="btn" id="peCancel">Vazgeç</button></div><div class="pt big">${TYPES.map(t => `<button data-t="${t[0]}"><i style="background:${api().RC[t[0]]}"></i>${t[1]}</button>`).join('')}</div>`;
@@ -534,6 +571,7 @@
   function setPlace(k) {
     placeK = k; $('#pe').classList.toggle('placing', !!k); sel = null; render();
     const B = $('#peSheet');
+    if (k && /^(stair|spiral|stmv)$/.test(k)) { B.innerHTML = `<div class="pr"><b class="pf">${k === 'stmv' ? 'Merdivenin yeni yerine dokun' : (k === 'spiral' ? 'Döner merdiven' : 'Merdiven') + ': yerine dokun'}</b><button class="btn" id="peCancel">Vazgeç</button></div><p class="pn">Planda merdivenin ortası olacak noktaya dokun. Sonra sürükleyerek de kaydırabilirsin.</p>`; $('#peCancel').onclick = () => { movingSt = null; setPlace(null); panel(); }; B.hidden = false; return; }
     if (k) { B.innerHTML = `<div class="pr"><b class="pf">${FN[k]}: şimdi bir duvara dokun</b><button class="btn" id="peCancel">Vazgeç</button></div><p class="pn">Turuncu çizgiler duvarlar. İki oda arasındaki duvara kapı, dış duvara pencere ya da giriş kapısı koyabilirsin.</p>`; $('#peCancel').onclick = () => { setPlace(null); panel(); }; }
   }
   function panelDims() { const w = $('#peW'), d = $('#peD'); if (w && sel && sel.r && document.activeElement !== w) w.value = sel.r.w; if (d && sel && sel.r && document.activeElement !== d) d.value = sel.r.d; }
